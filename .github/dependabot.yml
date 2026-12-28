@@ -31,3 +31,22 @@ updates:
         versions: [ ">= 4" ]
       # updated by upstream
       - dependency-name: "gradle-wrapper"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    # these workflows are updated by upstream
+    exclude-paths:
+      - ".github/workflows/build-artifacts.yml"
+      - ".github/workflows/build-test.yml"
+      - ".github/workflows/release.yml"
+    cooldown:
+      default-days: 30
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+    labels: [ "dependencies", "type: chore", "semver-patch" ]
+    groups:
+      github-actions:
+        patterns: [ "*" ]
