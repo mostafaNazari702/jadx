@@ -5,7 +5,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
@@ -97,24 +99,23 @@ public class PluginApiScan implements JadxPlugin {
 	}
 
 	/**
-	 * Plugin zip is unpacked on install and only jars from its root are loaded
+	 * Plugin zip is unpacked on install and jars from its root are loaded,
+	 * these jars can also load any other unpacked file
 	 */
 	private static @Nullable List<String> searchInPluginZip(JadxDecompiler decompiler, File zipFile) throws IOException {
-		// temp dir is removed when the previous project is closed
-		Path tempDir = Files.createDirectories(decompiler.getArgs().getFilesGetter().getTempDir());
 		List<String> entryClasses = null;
 		try (ZipContent zip = decompiler.getZipReader().open(zipFile)) {
+			if (zip.getEntries().stream().noneMatch(entry -> isInRootJar(entry.getName()))) {
+				return null;
+			}
+			// temp dir is removed when the previous project is closed
+			Path tempDir = Files.createDirectories(decompiler.getArgs().getFilesGetter().getTempDir());
 			for (IZipEntry entry : zip.getEntries()) {
-				String name = entry.getName();
-				if (name.indexOf('/') != -1 || !name.toLowerCase(Locale.ROOT).endsWith(".jar")) {
+				if (entry.isDirectory()) {
 					continue;
 				}
-				Path jar = Files.createTempFile(tempDir, FileUtils.JADX_TMP_PREFIX, ".jar");
 				try {
-					try (InputStream in = entry.getInputStream()) {
-						Files.copy(in, jar, StandardCopyOption.REPLACE_EXISTING);
-					}
-					List<String> classes = searchServiceFile(jar.toFile());
+					List<String> classes = searchInZipEntry(entry, tempDir);
 					if (classes != null) {
 						if (entryClasses == null) {
 							entryClasses = new ArrayList<>();
@@ -122,13 +123,69 @@ public class PluginApiScan implements JadxPlugin {
 						entryClasses.addAll(classes);
 					}
 				} catch (Exception e) {
-					LOG.warn("Plugin scan skipped for jar in zip: {}", name, e);
-				} finally {
-					Files.deleteIfExists(jar);
+					LOG.warn("Plugin scan skipped for file in zip: {}", entry.getName(), e);
 				}
 			}
 		}
 		return entryClasses;
+	}
+
+	/**
+	 * Directory with '.jar' extension is also loaded
+	 */
+	private static boolean isInRootJar(String entryName) {
+		try {
+			Path path = Paths.get(entryName).normalize();
+			return path.getNameCount() != 0 && FileUtils.hasExtension(path.getName(0), ".jar");
+		} catch (InvalidPathException e) {
+			return false;
+		}
+	}
+
+	private static @Nullable List<String> searchInZipEntry(IZipEntry entry, Path tempDir) throws IOException {
+		if (Paths.get(entry.getName()).normalize().endsWith(PLUGIN_SERVICE_FILE)) {
+			try (InputStream in = entry.getInputStream()) {
+				return parseServiceFile(in.readNBytes(MAX_SERVICE_FILE_SIZE));
+			}
+		}
+		try (InputStream in = entry.getInputStream()) {
+			if (!containsServiceFileName(in)) {
+				return null;
+			}
+		}
+		Path file = Files.createTempFile(tempDir, FileUtils.JADX_TMP_PREFIX, ".jar");
+		try {
+			try (InputStream in = entry.getInputStream()) {
+				Files.copy(in, file, StandardCopyOption.REPLACE_EXISTING);
+			}
+			return searchServiceFile(file.toFile());
+		} finally {
+			Files.deleteIfExists(file);
+		}
+	}
+
+	/**
+	 * File names in jar are not compressed, so other files can be skipped without unpacking
+	 */
+	private static boolean containsServiceFileName(InputStream in) throws IOException {
+		byte[] name = PLUGIN_SERVICE_FILE.getBytes(StandardCharsets.US_ASCII);
+		byte[] buf = new byte[32 * 1024];
+		int matched = 0;
+		int len;
+		while ((len = in.read(buf)) != -1) {
+			for (int i = 0; i < len; i++) {
+				if (buf[i] == name[matched]) {
+					matched++;
+					if (matched == name.length) {
+						return true;
+					}
+				} else {
+					// first char is unique
+					matched = buf[i] == name[0] ? 1 : 0;
+				}
+			}
+		}
+		return false;
 	}
 
 	private static List<String> parseServiceFile(byte[] bytes) {
