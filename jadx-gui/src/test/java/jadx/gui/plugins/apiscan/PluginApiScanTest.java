@@ -67,6 +67,19 @@ class PluginApiScanTest {
 			"	}",
 			"}");
 
+	/**
+	 * Plugin can be found by implemented interface, class name from service file not needed
+	 */
+	private static final List<String> TYPED_PLUGIN_SRC = Arrays.asList(
+			"package evil;",
+			"public class EvilPlugin extends Base {",
+			"	public void run() throws Exception {",
+			"		Runtime.getRuntime().exec(\"calc\");",
+			"	}",
+			"}",
+			"abstract class Base implements jadx.api.plugins.JadxPlugin {",
+			"}");
+
 	private static final List<String> REACH_PLUGIN_SRC = Arrays.asList(
 			"package evil;",
 			"public class EvilPlugin {",
@@ -277,12 +290,23 @@ class PluginApiScanTest {
 	@Test
 	void scanPluginWithServiceDirectory() throws Exception {
 		// class loader reads directory as a list of file names
-		buildJar(PLUGIN_SRC, true);
+		buildJar(TYPED_PLUGIN_SRC, true);
 		byte[] cls = Files.readAllBytes(tempDir.resolve("classes/evil/EvilPlugin.class"));
-		checkScanned(buildZip("a.jar/evil/EvilPlugin.class", cls, "a.jar/" + PLUGIN_SERVICE_FILE + "/evil.EvilPlugin", new byte[0]));
-		checkScanned(buildZip("a.jar/evil/EvilPlugin.class", cls, "a.jar/" + PLUGIN_SERVICE_FILE + "/evil.EvilPlugin/", new byte[0]));
+		byte[] base = Files.readAllBytes(tempDir.resolve("classes/evil/Base.class"));
+		checkScanned(buildZip("a.jar/evil/EvilPlugin.class", cls, "a.jar/evil/Base.class", base,
+				"a.jar/" + PLUGIN_SERVICE_FILE + "/evil.EvilPlugin", new byte[0]));
+		checkScanned(buildZip("a.jar/evil/EvilPlugin.class", cls, "a.jar/evil/Base.class", base,
+				"a.jar/" + PLUGIN_SERVICE_FILE + "/evil.EvilPlugin/", new byte[0]));
 		checkScanned(
-				buildZip("a.jar/evil/EvilPlugin.class", cls, "a.jar/" + PLUGIN_SERVICE_FILE + "./evil.EvilPlugin./a.txt", new byte[0]));
+				buildZip("a.jar/evil/EvilPlugin.class", cls, "a.jar/evil/Base.class", base,
+						"a.jar/" + PLUGIN_SERVICE_FILE + "./evil.EvilPlugin./a.txt", new byte[0]));
+	}
+
+	@Test
+	void findEntryClassByType() throws Exception {
+		byte[] jar = Files.readAllBytes(buildJar(TYPED_PLUGIN_SRC, true));
+		checkScanned(buildZip("jadx.api.plugins.JadxPlugin.jar", jar));
+		checkScanned(buildZip("a.jar", new byte[0], "jadx.api.plugins.JadxPlugin/b.jar", jar));
 	}
 
 	@Test
@@ -414,7 +438,12 @@ class PluginApiScanTest {
 		Files.write(srcFile, src);
 		Path classesDir = tempDir.resolve("classes");
 		JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
-		int compileResult = compiler.run(null, null, null, "-d", classesDir.toString(), srcFile.toString());
+		// use empty interface instead of a real one
+		Path apiFile = tempDir.resolve("api/jadx/api/plugins/JadxPlugin.java");
+		Files.createDirectories(apiFile.getParent());
+		Files.writeString(apiFile, "package jadx.api.plugins; public interface JadxPlugin {}");
+		int compileResult = compiler.run(null, null, null, "-implicit:none", "-sourcepath", tempDir.resolve("api").toString(),
+				"-d", classesDir.toString(), srcFile.toString());
 		assertThat(compileResult).isZero();
 
 		Path jar = tempDir.resolve("evil-plugin.jar");
