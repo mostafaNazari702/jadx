@@ -34,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 class PluginApiScanTest {
+	private static final String PLUGIN_SERVICE_FILE = "META-INF/services/jadx.api.plugins.JadxPlugin";
 	private static final String EXEC_COMMENT = "Dangerous API: java.lang.Runtime.exec (Process execution)";
 
 	private static final List<String> PLUGIN_SRC = Arrays.asList(
@@ -230,6 +231,55 @@ class PluginApiScanTest {
 	}
 
 	@Test
+	void scanPluginWithWrongLocalHeader() throws Exception {
+		// java uses only central directory
+		Path jar = buildJar(PLUGIN_SRC, true);
+		byte[] wrongName = Files.readAllBytes(jar);
+		int nameStart = new String(wrongName, StandardCharsets.ISO_8859_1).indexOf(PLUGIN_SERVICE_FILE);
+		wrongName[nameStart] = 'X';
+		checkScanned(buildZip("evil-plugin.jar", wrongName));
+
+		byte[] wrongSize = Files.readAllBytes(jar);
+		ByteBuffer.wrap(wrongSize).order(ByteOrder.LITTLE_ENDIAN)
+				.putInt(nameStart - 12, 10)
+				.putInt(nameStart - 8, 1_000_000);
+		checkScanned(buildZip("evil-plugin.jar", wrongSize));
+
+		Files.write(jar, wrongName);
+		checkScanned(jar);
+		Files.write(jar, wrongSize);
+		checkScanned(jar);
+	}
+
+	private void checkScanned(Path file) {
+		JadxArgs args = new JadxArgs();
+		args.setInputFile(file.toFile());
+		try (JadxDecompiler jadx = new JadxDecompiler(args)) {
+			PluginApiScan apiScan = PluginApiScan.register(jadx);
+			assertThat(apiScan).isNotNull();
+			jadx.load();
+			ApiScanResult result = apiScan.getResult();
+			assertThat(result).isNotNull();
+			assertThat(result.getUsages())
+					.filteredOn(result::isReachable)
+					.extracting(ApiUsage::getApi)
+					.contains("java.lang.Runtime.exec");
+		}
+	}
+
+	private Path buildZip(Object... namesAndContent) throws Exception {
+		Path zip = tempDir.resolve("evil-plugin.zip");
+		try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(zip))) {
+			for (int i = 0; i < namesAndContent.length; i += 2) {
+				out.putNextEntry(new ZipEntry((String) namesAndContent[i]));
+				out.write((byte[]) namesAndContent[i + 1]);
+				out.closeEntry();
+			}
+		}
+		return zip;
+	}
+
+	@Test
 	void skipJarInZipDir() throws Exception {
 		// plugin loader uses only jars from zip root
 		try (JadxDecompiler jadx = new JadxDecompiler(buildZipArgs("lib/evil-plugin.jar"))) {
@@ -278,7 +328,7 @@ class PluginApiScanTest {
 				out.closeEntry();
 			}
 			if (addServiceFile) {
-				out.putNextEntry(new JarEntry("META-INF/services/jadx.api.plugins.JadxPlugin"));
+				out.putNextEntry(new JarEntry(PLUGIN_SERVICE_FILE));
 				out.write("evil.EvilPlugin".getBytes(StandardCharsets.UTF_8));
 				out.closeEntry();
 			}
