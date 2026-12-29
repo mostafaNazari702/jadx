@@ -205,6 +205,31 @@ class PluginApiScanTest {
 	}
 
 	@Test
+	void scanPluginZipWithBrokenJars() throws Exception {
+		Path jar = buildJar(PLUGIN_SRC, true);
+		Path zip = tempDir.resolve("evil-plugin.zip");
+		try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(zip))) {
+			out.putNextEntry(new ZipEntry("a.jar"));
+			out.write("not a jar".getBytes(StandardCharsets.UTF_8));
+			out.putNextEntry(new ZipEntry("evil-plugin.jar"));
+			out.write(Files.readAllBytes(jar));
+			out.putNextEntry(new ZipEntry("z.jar"));
+			out.closeEntry();
+		}
+		JadxArgs args = new JadxArgs();
+		args.setInputFile(zip.toFile());
+		try (JadxDecompiler jadx = new JadxDecompiler(args)) {
+			PluginApiScan apiScan = PluginApiScan.register(jadx);
+			assertThat(apiScan).isNotNull();
+			jadx.load();
+			assertThat(apiScan.getResult()).isNotNull();
+			assertThat(apiScan.getResult().getUsages())
+					.extracting(ApiUsage::getApi)
+					.contains("java.lang.Runtime.exec");
+		}
+	}
+
+	@Test
 	void skipJarInZipDir() throws Exception {
 		// plugin loader uses only jars from zip root
 		try (JadxDecompiler jadx = new JadxDecompiler(buildZipArgs("lib/evil-plugin.jar"))) {
