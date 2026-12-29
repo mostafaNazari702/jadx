@@ -83,14 +83,13 @@ public class UsageFileAdapter extends DataAdapterHelper {
 	public static synchronized void save(RootNode root, IUsageInfoData data, Path usageFile, List<File> inputs) {
 		long start = System.currentTimeMillis();
 		FileUtils.makeDirsForFile(usageFile);
-		String usageVersion = buildUsageVersion(root, inputs);
 		RawUsageData usageData = new RawUsageData();
 		data.visitUsageData(new CollectUsageData(usageData));
 		try (OutputStream fileOutput = Files.newOutputStream(usageFile, WRITE, CREATE, TRUNCATE_EXISTING);
 				DataOutputStream out = new DataOutputStream(new BufferedOutputStream(fileOutput))) {
 			out.write(JADX_USAGE_HEADER);
 			out.writeInt(USAGE_DATA_VERSION);
-			out.writeUTF(usageVersion);
+			out.writeUTF(buildUsageVersion(root, inputs));
 			writeData(out, usageData);
 		} catch (Exception e) {
 			LOG.error("Failed to save usage data file", e);
