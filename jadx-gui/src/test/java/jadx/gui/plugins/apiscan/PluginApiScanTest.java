@@ -505,6 +505,26 @@ class PluginApiScanTest {
 				"evil.EvilPlugin (found 2 different classes with this name, only one is shown)");
 	}
 
+	@Test
+	void findCodeOutsideOfPluginFile() throws Exception {
+		byte[] cls = buildPluginClass(PLUGIN_SRC);
+		byte[] serviceFile = "evil.EvilPlugin".getBytes(StandardCharsets.UTF_8);
+		String manifest = "Manifest-Version: 1.0\r\n"
+				+ "Class-Path: lib/a.jar file://host/share/b.jar\r\n  ../c.jar //host/d.\r\n jar\r\n"
+				+ "Other: http://host/other\r\n";
+		String index = "JarIndex-Version: 1.0\n\nevil-plugin.jar\nevil\n\nhttp://host/e.jar\nevil/other\n";
+		byte[] jar = Files.readAllBytes(buildZip(
+				PLUGIN_CLASS_FILE, cls,
+				PLUGIN_SERVICE_FILE, serviceFile,
+				"META-INF/MANIFEST.MF", manifest.getBytes(StandardCharsets.UTF_8),
+				"META-INF/INDEX.LIST", index.getBytes(StandardCharsets.UTF_8)));
+		checkHidden(buildZip("evil-plugin.jar", jar),
+				"evil-plugin.jar: code from ../c.jar",
+				"evil-plugin.jar: code from //host/d.jar",
+				"evil-plugin.jar: code from file://host/share/b.jar",
+				"evil-plugin.jar: code from http://host/e.jar");
+	}
+
 	private static void checkHidden(Path file, String... expected) {
 		JadxArgs args = new JadxArgs();
 		args.setInputFile(file.toFile());
