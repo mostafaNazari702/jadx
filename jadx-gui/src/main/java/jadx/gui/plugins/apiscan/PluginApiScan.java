@@ -76,7 +76,7 @@ public class PluginApiScan implements JadxPlugin {
 				return searchInPluginZip(decompiler, inputFile);
 			}
 		} catch (Exception e) {
-			LOG.warn("Failed to load input file: {}", inputFile, e);
+			LOG.warn("Plugin scan skipped for file: {}", inputFile, e);
 		}
 		return null;
 	}
