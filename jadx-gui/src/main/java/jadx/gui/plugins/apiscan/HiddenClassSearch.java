@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -18,6 +19,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipException;
 import java.util.zip.ZipFile;
@@ -36,13 +39,22 @@ import jadx.zip.ZipContent;
 import jadx.zip.ZipReader;
 
 /**
- * Search classes which java can load from plugin, but jadx doesn't show
+ * Search code which java can load with plugin, but jadx doesn't show
  */
 final class HiddenClassSearch {
 	private static final Logger LOG = LoggerFactory.getLogger(HiddenClassSearch.class);
 
 	private static final byte[] ZIP_END_SIGN = { 'P', 'K', 5, 6 };
 	private static final long MAX_CLASSES_SIZE = 512 * 1024 * 1024;
+	private static final int MAX_TEXT_SIZE = 1024 * 1024;
+
+	private static final Pattern LINE_CONTINUE = Pattern.compile("(?:\\r\\n|\\r|\\n) ");
+	private static final Pattern CLASS_PATH_ATTR =
+			Pattern.compile("^Class-Path:([^\\r\\n]*)", Pattern.CASE_INSENSITIVE | Pattern.MULTILINE);
+	/**
+	 * Absolute path, parent directory or encoded symbols
+	 */
+	private static final Pattern OUTSIDE_REFERENCE = Pattern.compile("^[/\\\\]|\\.\\.|[:%]");
 
 	private final RootNode root;
 	private final ZipReader zipReader;
@@ -138,12 +150,45 @@ final class HiddenClassSearch {
 		try (ZipFile jar = new ZipFile(jarFile)) {
 			for (ZipEntry entry : Collections.list(jar.entries())) {
 				String name = entry.getName();
+				if (name.equalsIgnoreCase("META-INF/MANIFEST.MF") || name.equalsIgnoreCase("META-INF/INDEX.LIST")) {
+					checkReferences(jar, entry, jarName);
+					continue;
+				}
 				if (!name.endsWith(".class") || name.endsWith("module-info.class")) {
 					continue;
 				}
 				if (!isShown(jar, entry)) {
 					hidden.add(jarName + ": " + name);
 				}
+			}
+		}
+	}
+
+	/**
+	 * Class path in manifest and jar index can add other files, only files from the same zip are
+	 * checked here
+	 */
+	private void checkReferences(ZipFile jar, ZipEntry entry, String jarName) throws IOException {
+		String content;
+		try (InputStream in = jar.getInputStream(entry)) {
+			byte[] bytes = in.readNBytes(MAX_TEXT_SIZE);
+			if (bytes.length == MAX_TEXT_SIZE) {
+				hidden.add(jarName + ": " + entry.getName() + " is too big to check");
+			}
+			content = new String(bytes, StandardCharsets.UTF_8);
+		}
+		String references = content;
+		if (entry.getName().toUpperCase(Locale.ROOT).endsWith(".MF")) {
+			Matcher matcher = CLASS_PATH_ATTR.matcher(LINE_CONTINUE.matcher(content).replaceAll(""));
+			StringBuilder sb = new StringBuilder();
+			while (matcher.find()) {
+				sb.append(matcher.group(1)).append(' ');
+			}
+			references = sb.toString();
+		}
+		for (String reference : references.split("\\s+")) {
+			if (OUTSIDE_REFERENCE.matcher(reference).find() && !reference.equals("JarIndex-Version:")) {
+				hidden.add(jarName + ": code from " + reference);
 			}
 		}
 	}
