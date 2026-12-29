@@ -1,6 +1,11 @@
 package jadx.gui.ui.codearea;
 
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
@@ -8,6 +13,7 @@ import java.util.Queue;
 
 import javax.swing.SwingUtilities;
 
+import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
 import org.fife.ui.rtextarea.RTextScrollPane;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +37,8 @@ import jadx.gui.ui.panel.ProgressPanel;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class SmaliAreaLoadTest {
+	private static final Color DEBUG_LINE_COLOR = Color.decode("#9c1138");
+
 	@TempDir
 	Path tempDir;
 
@@ -38,6 +46,7 @@ class SmaliAreaLoadTest {
 	private JadxDecompiler decompiler;
 	private JClass cls;
 	private SmaliArea area;
+	private RTextScrollPane scrollPane;
 
 	@BeforeEach
 	void init() throws Exception {
@@ -47,10 +56,12 @@ class SmaliAreaLoadTest {
 				+ ".super Ljava/lang/Object;\n"
 				+ ".method public static first()V\n"
 				+ "    .registers 0\n"
+				+ "    nop\n"
 				+ "    return-void\n"
 				+ ".end method\n"
 				+ ".method public static second()V\n"
 				+ "    .registers 0\n"
+				+ "    nop\n"
 				+ "    return-void\n"
 				+ ".end method\n");
 		JadxArgs args = new JadxArgs();
@@ -106,6 +117,21 @@ class SmaliAreaLoadTest {
 	}
 
 	@Test
+	void debugLineIsVisible() throws Exception {
+		openBytecodeArea();
+		initForPaint();
+		runNextLoad();
+		int first = methodPos("first()V");
+		int second = methodPos("second()V");
+		SwingUtilities.invokeAndWait(() -> area.scrollToDebugPos(first));
+		assertThat(paintedLineColor(first)).isEqualTo(DEBUG_LINE_COLOR);
+
+		SwingUtilities.invokeAndWait(() -> area.scrollToDebugPos(second));
+		assertThat(paintedLineColor(second)).isEqualTo(DEBUG_LINE_COLOR);
+		assertThat(paintedLineColor(first)).isNotEqualTo(DEBUG_LINE_COLOR);
+	}
+
+	@Test
 	void closeBeforeLoad() throws Exception {
 		openBytecodeArea();
 		SwingUtilities.invokeAndWait(() -> {
@@ -114,6 +140,30 @@ class SmaliAreaLoadTest {
 		});
 		runNextLoad();
 		assertThat(area.isLoaded()).isFalse();
+	}
+
+	private Color paintedLineColor(int pos) throws Exception {
+		Rectangle view = area.getVisibleRect();
+		BufferedImage img = new BufferedImage(view.width, view.height, BufferedImage.TYPE_INT_RGB);
+		Graphics2D g = img.createGraphics();
+		g.setClip(0, 0, img.getWidth(), img.getHeight());
+		SwingUtilities.invokeAndWait(() -> area.getUI().paint(g, area));
+		g.dispose();
+		int y = area.yForLineContaining(pos) + area.getLineHeight() / 2;
+		return new Color(img.getRGB(img.getWidth() - 10, y));
+	}
+
+	// window isn't shown, so font metrics are not set
+	private void initForPaint() throws Exception {
+		scrollPane.setSize(600, 600);
+		scrollPane.doLayout();
+		scrollPane.getViewport().doLayout();
+		assertThat(area.getVisibleRect().width).isGreaterThan(400);
+		Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB).createGraphics();
+		Method refresh = RSyntaxTextArea.class.getDeclaredMethod("refreshFontMetrics", Graphics2D.class);
+		refresh.setAccessible(true);
+		refresh.invoke(area, g);
+		g.dispose();
 	}
 
 	private void setBreakpoint() {
@@ -146,7 +196,7 @@ class SmaliAreaLoadTest {
 			}
 		};
 		area = new SmaliArea(contentPanel, cls, true);
-		new RTextScrollPane(area); // breakpoints need a gutter
+		scrollPane = new RTextScrollPane(area); // breakpoints need a gutter
 	}
 
 	private void runNextLoad() throws Exception {
