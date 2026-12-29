@@ -81,6 +81,41 @@ class SmaliAreaLoadTest {
 		assertThat(BreakpointManager.getPositions(cls)).hasSize(1);
 	}
 
+	@Test
+	void debuggerJumpWaitsForLoad() throws Exception {
+		openBytecodeArea();
+		int pos = methodPos("second()V");
+		SwingUtilities.invokeAndWait(() -> area.scrollToDebugPos(pos));
+		assertThat(area.getCaretPosition()).isEqualTo(0);
+
+		runNextLoad();
+		assertThat(area.getCaretPosition()).isEqualTo(pos);
+	}
+
+	@Test
+	void lastDebuggerJumpWins() throws Exception {
+		openBytecodeArea();
+		area.load();
+		int first = methodPos("first()V");
+		int second = methodPos("second()V");
+		SwingUtilities.invokeAndWait(() -> area.scrollToDebugPos(first));
+		runNextLoad();
+		SwingUtilities.invokeAndWait(() -> area.scrollToDebugPos(second));
+		runNextLoad();
+		assertThat(area.getCaretPosition()).isEqualTo(second);
+	}
+
+	@Test
+	void closeBeforeLoad() throws Exception {
+		openBytecodeArea();
+		SwingUtilities.invokeAndWait(() -> {
+			area.scrollToDebugPos(1);
+			area.dispose();
+		});
+		runNextLoad();
+		assertThat(area.isLoaded()).isFalse();
+	}
+
 	private void setBreakpoint() {
 		int line = 0;
 		while (!BreakpointManager.set(cls, line)) {
@@ -88,6 +123,12 @@ class SmaliAreaLoadTest {
 			assertThat(line).isLessThan(100);
 		}
 		assertThat(BreakpointManager.getPositions(cls)).hasSize(1);
+	}
+
+	private int methodPos(String shortId) {
+		int pos = DbgUtils.getSmaliCode(cls.getCls().getClassNode()).indexOf(shortId);
+		assertThat(pos).isPositive();
+		return pos;
 	}
 
 	private void openBytecodeArea() throws Exception {
