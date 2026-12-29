@@ -41,6 +41,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 class PluginApiScanTest {
 	private static final String PLUGIN_SERVICE_FILE = "META-INF/services/jadx.api.plugins.JadxPlugin";
+	private static final String PLUGIN_CLASS_FILE = "evil/EvilPlugin.class";
 	private static final String EXEC_COMMENT = "Dangerous API: java.lang.Runtime.exec (Process execution)";
 
 	private static final List<String> PLUGIN_SRC = Arrays.asList(
@@ -79,6 +80,11 @@ class PluginApiScanTest {
 			"	}",
 			"}",
 			"abstract class Base implements jadx.api.plugins.JadxPlugin {",
+			"}");
+
+	private static final List<String> SAFE_PLUGIN_SRC = Arrays.asList(
+			"package evil;",
+			"public class EvilPlugin {",
 			"}");
 
 	private static final List<String> REACH_PLUGIN_SRC = Arrays.asList(
@@ -354,7 +360,8 @@ class PluginApiScanTest {
 				"class Pass implements jadx.api.plugins.JadxPlugin {}"), "Base");
 		byte[] pass = Files.readAllBytes(tempDir.resolve("classes/evil/Pass.class"));
 		byte[] safeJar = Files.readAllBytes(buildZip("evil/Base.class", base, "evil/Pass.class", pass));
-		checkScanned(buildZip("z.jar", safeJar, "jadx.api.plugins.JadxPlugin.jar", jar));
+		checkScanned(buildZip("z.jar", safeJar, "jadx.api.plugins.JadxPlugin.jar", jar),
+				"evil.Base (found 2 different classes with this name, only one is shown)");
 	}
 
 	@Test
@@ -366,7 +373,8 @@ class PluginApiScanTest {
 		byte[] pass = Files.readAllBytes(tempDir.resolve("classes/evil/Pass.class"));
 		byte[] safeJar = Files.readAllBytes(buildZip("evil/Base.class", safeBase, "evil/Pass.class", pass));
 		checkScanned(buildZip("z.jar", safeJar, "a.jar/evil/EvilPlugin.class", cls, "a.jar/evil/Base.class", base,
-				"a.jar/" + PLUGIN_SERVICE_FILE + "/evil.EvilPlugin.", new byte[0]));
+				"a.jar/" + PLUGIN_SERVICE_FILE + "/evil.EvilPlugin.", new byte[0]),
+				"evil.Base (found 2 different classes with this name, only one is shown)");
 	}
 
 	@Test
@@ -451,7 +459,7 @@ class PluginApiScanTest {
 		checkScanned(jar);
 	}
 
-	private void checkScanned(Path file) {
+	private void checkScanned(Path file, String... expectedHidden) {
 		JadxArgs args = new JadxArgs();
 		args.setInputFile(file.toFile());
 		try (JadxDecompiler jadx = new JadxDecompiler(args)) {
@@ -464,7 +472,53 @@ class PluginApiScanTest {
 					.filteredOn(result::isReachable)
 					.extracting(ApiUsage::getApi)
 					.contains("java.lang.Runtime.exec");
+			assertThat(apiScan.getHiddenClasses()).containsExactly(expectedHidden);
 		}
+	}
+
+	@Test
+	void findClassWithWrongLocalHeader() throws Exception {
+		checkHidden(buildZip("evil-plugin.jar", buildJarWithWrongSize(PLUGIN_CLASS_FILE)),
+				"evil-plugin.jar: " + PLUGIN_CLASS_FILE);
+	}
+
+	@Test
+	void findClassForOtherJavaVersion() throws Exception {
+		byte[] cls = buildPluginClass(PLUGIN_SRC);
+		byte[] safeCls = buildPluginClass(SAFE_PLUGIN_SRC);
+		byte[] jar = Files.readAllBytes(buildZip(
+				PLUGIN_CLASS_FILE, safeCls,
+				"META-INF/versions/9/" + PLUGIN_CLASS_FILE, cls,
+				"META-INF/versions/9/module-info.class", new byte[0],
+				PLUGIN_SERVICE_FILE, "evil.EvilPlugin".getBytes(StandardCharsets.UTF_8)));
+		checkHidden(buildZip("evil-plugin.jar", jar), "evil-plugin.jar: META-INF/versions/9/" + PLUGIN_CLASS_FILE);
+	}
+
+	@Test
+	void findClassesWithSameName() throws Exception {
+		byte[] jar = Files.readAllBytes(buildJar(PLUGIN_SRC, true));
+		byte[] sameJar = Files.readAllBytes(buildZip(PLUGIN_CLASS_FILE, buildPluginClass(PLUGIN_SRC)));
+		checkHidden(buildZip("b.jar", sameJar, "a.jar", jar));
+
+		byte[] safeJar = Files.readAllBytes(buildZip(PLUGIN_CLASS_FILE, buildPluginClass(SAFE_PLUGIN_SRC)));
+		checkHidden(buildZip("b.jar", safeJar, "a.jar", jar),
+				"evil.EvilPlugin (found 2 different classes with this name, only one is shown)");
+	}
+
+	private static void checkHidden(Path file, String... expected) {
+		JadxArgs args = new JadxArgs();
+		args.setInputFile(file.toFile());
+		try (JadxDecompiler jadx = new JadxDecompiler(args)) {
+			PluginApiScan apiScan = PluginApiScan.register(jadx);
+			assertThat(apiScan).isNotNull();
+			jadx.load();
+			assertThat(apiScan.getHiddenClasses()).containsExactly(expected);
+		}
+	}
+
+	private byte[] buildPluginClass(List<String> src) throws Exception {
+		buildJar(src, true);
+		return Files.readAllBytes(tempDir.resolve("classes").resolve(PLUGIN_CLASS_FILE));
 	}
 
 	/**
