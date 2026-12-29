@@ -1,8 +1,11 @@
 package jadx.gui.plugins.apiscan;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
@@ -10,8 +13,10 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -46,7 +51,6 @@ import jadx.zip.ZipContent;
 public class PluginApiScan implements JadxPlugin {
 	private static final Logger LOG = LoggerFactory.getLogger(PluginApiScan.class);
 	private static final String PLUGIN_SERVICE_FILE = "META-INF/services/jadx.api.plugins.JadxPlugin";
-	private static final int MAX_SERVICE_FILE_SIZE = 1024 * 1024;
 
 	private final List<String> entryClasses;
 	private @Nullable JadxGuiContextExt guiContextExt;
@@ -93,7 +97,7 @@ public class PluginApiScan implements JadxPlugin {
 				return null;
 			}
 			try (InputStream in = jar.getInputStream(serviceFile)) {
-				return parseServiceFile(in.readNBytes(MAX_SERVICE_FILE_SIZE));
+				return parseServiceFile(in);
 			}
 		}
 	}
@@ -145,7 +149,7 @@ public class PluginApiScan implements JadxPlugin {
 	private static @Nullable List<String> searchInZipEntry(IZipEntry entry, Path tempDir) throws IOException {
 		if (Paths.get(entry.getName()).normalize().endsWith(PLUGIN_SERVICE_FILE)) {
 			try (InputStream in = entry.getInputStream()) {
-				return parseServiceFile(in.readNBytes(MAX_SERVICE_FILE_SIZE));
+				return parseServiceFile(in);
 			}
 		}
 		try (InputStream in = entry.getInputStream()) {
@@ -188,17 +192,30 @@ public class PluginApiScan implements JadxPlugin {
 		return false;
 	}
 
-	private static List<String> parseServiceFile(byte[] bytes) {
-		List<String> classes = new ArrayList<>();
-		String content = new String(bytes, StandardCharsets.UTF_8);
-		for (String line : content.split("[\r\n]")) {
-			int commentStart = line.indexOf('#');
-			String clsName = (commentStart == -1 ? line : line.substring(0, commentStart)).trim();
-			if (!clsName.isEmpty()) {
-				classes.add(clsName);
+	/**
+	 * Keep only class names, comments and spaces can have any size
+	 */
+	private static List<String> parseServiceFile(InputStream in) throws IOException {
+		Set<String> classes = new LinkedHashSet<>();
+		StringBuilder clsName = new StringBuilder();
+		boolean comment = false;
+		Reader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+		int ch;
+		// file with many different classes will not be loaded
+		while ((ch = reader.read()) != -1 && classes.size() < 1000) {
+			if (ch == '\n' || ch == '\r') {
+				classes.add(clsName.toString());
+				clsName.setLength(0);
+				comment = false;
+			} else if (ch == '#') {
+				comment = true;
+			} else if (!comment && ch > ' ' && clsName.length() < 0xFFFF) {
+				clsName.append((char) ch);
 			}
 		}
-		return classes;
+		classes.add(clsName.toString());
+		classes.remove("");
+		return new ArrayList<>(classes);
 	}
 
 	private PluginApiScan(List<String> entryClasses) {
