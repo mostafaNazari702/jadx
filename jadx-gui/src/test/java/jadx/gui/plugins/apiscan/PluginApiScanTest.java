@@ -259,6 +259,16 @@ class PluginApiScanTest {
 	}
 
 	@Test
+	void scanPluginWithLongCommentInServiceFile() throws Exception {
+		buildJar(PLUGIN_SRC, true);
+		byte[] cls = Files.readAllBytes(tempDir.resolve("classes/evil/EvilPlugin.class"));
+		String serviceFile = "#" + "x".repeat(3_000_000) + "\r" + " ".repeat(3_000_000) + "evil.EvilPlugin # comment\n";
+		byte[] jar = Files
+				.readAllBytes(buildZip("evil/EvilPlugin.class", cls, PLUGIN_SERVICE_FILE, serviceFile.getBytes(StandardCharsets.UTF_8)));
+		checkScanned(buildZip("a.jar", jar));
+	}
+
+	@Test
 	void scanPluginWithWrongLocalHeader() throws Exception {
 		// java uses only central directory
 		Path jar = buildJar(PLUGIN_SRC, true);
