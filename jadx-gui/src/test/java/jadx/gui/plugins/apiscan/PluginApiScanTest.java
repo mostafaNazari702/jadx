@@ -286,6 +286,14 @@ class PluginApiScanTest {
 	}
 
 	@Test
+	void scanPluginWithDriveInPath() throws Exception {
+		byte[] jar = Files.readAllBytes(buildJar(PLUGIN_SRC, true));
+		// path in current directory for Windows
+		checkScanned(buildZip("C:./a.jar", jar));
+		checkScanned(buildZip("C:a.jar", jar));
+	}
+
+	@Test
 	void scanPluginWithLongCommentInServiceFile() throws Exception {
 		buildJar(PLUGIN_SRC, true);
 		byte[] cls = Files.readAllBytes(tempDir.resolve("classes/evil/EvilPlugin.class"));
