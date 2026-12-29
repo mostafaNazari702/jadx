@@ -1,6 +1,8 @@
 package jadx.gui.plugins.apiscan;
 
 import java.io.File;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -171,6 +173,21 @@ class PluginApiScanTest {
 		reopenArgs.setInputFile(zip);
 		try (JadxDecompiler jadx = new JadxDecompiler(reopenArgs)) {
 			assertThat(PluginApiScan.register(jadx)).isNotNull();
+			jadx.load();
+		}
+	}
+
+	@Test
+	void openDamagedPluginZip() throws Exception {
+		JadxArgs args = buildZipArgs("evil-plugin.jar");
+		Path zip = args.getInputFiles().get(0).toPath();
+		ByteBuffer buf = ByteBuffer.wrap(Files.readAllBytes(zip)).order(ByteOrder.LITTLE_ENDIAN);
+		int centralDir = buf.getInt(buf.capacity() - 6);
+		buf.putInt(centralDir + 24, 1); // wrong uncompressed size
+		Files.write(zip, buf.array());
+
+		try (JadxDecompiler jadx = new JadxDecompiler(args)) {
+			assertThat(PluginApiScan.register(jadx)).isNull();
 			jadx.load();
 		}
 	}
