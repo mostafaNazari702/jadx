@@ -1,5 +1,6 @@
 package jadx.gui.plugins.apiscan;
 
+import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -155,6 +156,22 @@ class PluginApiScanTest {
 			assertThat(result.getUsages())
 					.extracting(ApiUsage::getApi)
 					.contains("java.lang.Runtime.exec", "java.lang.System.exit");
+		}
+	}
+
+	@Test
+	void scanPluginZipAfterClose() throws Exception {
+		JadxArgs args = buildZipArgs("evil-plugin.jar");
+		File zip = args.getInputFiles().get(0);
+		try (JadxDecompiler jadx = new JadxDecompiler(args)) {
+			jadx.load();
+		}
+		// temp files are removed on close
+		JadxArgs reopenArgs = new JadxArgs();
+		reopenArgs.setInputFile(zip);
+		try (JadxDecompiler jadx = new JadxDecompiler(reopenArgs)) {
+			assertThat(PluginApiScan.register(jadx)).isNotNull();
+			jadx.load();
 		}
 	}
 
