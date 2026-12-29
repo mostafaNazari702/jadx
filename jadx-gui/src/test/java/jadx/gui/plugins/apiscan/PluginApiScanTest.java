@@ -231,6 +231,30 @@ class PluginApiScanTest {
 	}
 
 	@Test
+	void scanPluginZipWithDotPath() throws Exception {
+		checkScanned(buildZip("./evil-plugin.jar", Files.readAllBytes(buildJar(PLUGIN_SRC, true))));
+	}
+
+	@Test
+	void scanPluginInZipDir() throws Exception {
+		// jar from zip root can load it using class path in manifest
+		byte[] jar = Files.readAllBytes(buildJar(PLUGIN_SRC, true));
+		byte[] rootJar = Files.readAllBytes(buildZip("other.txt", new byte[0]));
+		checkScanned(buildZip("a.jar", rootJar, "lib/evil-plugin.jar", jar));
+		checkScanned(buildZip("a.jar", rootJar, "lib/evil-plugin.dat", jar));
+	}
+
+	@Test
+	void scanUnpackedPluginInZip() throws Exception {
+		buildJar(PLUGIN_SRC, true);
+		byte[] cls = Files.readAllBytes(tempDir.resolve("classes/evil/EvilPlugin.class"));
+		byte[] serviceFile = "evil.EvilPlugin".getBytes(StandardCharsets.UTF_8);
+		checkScanned(buildZip("a.jar/evil/EvilPlugin.class", cls, "a.jar/" + PLUGIN_SERVICE_FILE, serviceFile));
+		byte[] rootJar = Files.readAllBytes(buildZip("other.txt", new byte[0]));
+		checkScanned(buildZip("a.jar", rootJar, "lib/evil/EvilPlugin.class", cls, "lib/" + PLUGIN_SERVICE_FILE, serviceFile));
+	}
+
+	@Test
 	void scanPluginWithWrongLocalHeader() throws Exception {
 		// java uses only central directory
 		Path jar = buildJar(PLUGIN_SRC, true);
