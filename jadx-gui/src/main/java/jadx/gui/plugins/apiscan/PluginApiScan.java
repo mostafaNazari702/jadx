@@ -10,6 +10,8 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -35,7 +37,6 @@ import jadx.core.dex.nodes.RootNode;
 import jadx.core.utils.files.FileUtils;
 import jadx.zip.IZipEntry;
 import jadx.zip.ZipContent;
-import jadx.zip.ZipReader;
 
 /**
  * Scan opened jadx plugin for dangerous API usage to help with plugin code review
@@ -43,6 +44,7 @@ import jadx.zip.ZipReader;
 public class PluginApiScan implements JadxPlugin {
 	private static final Logger LOG = LoggerFactory.getLogger(PluginApiScan.class);
 	private static final String PLUGIN_SERVICE_FILE = "META-INF/services/jadx.api.plugins.JadxPlugin";
+	private static final int MAX_SERVICE_FILE_SIZE = 1024 * 1024;
 
 	private final List<String> entryClasses;
 	private @Nullable JadxGuiContextExt guiContextExt;
@@ -70,7 +72,7 @@ public class PluginApiScan implements JadxPlugin {
 		String fileName = inputFile.getName().toLowerCase(Locale.ROOT);
 		try {
 			if (fileName.endsWith(".jar")) {
-				return searchServiceFile(decompiler.getZipReader(), inputFile);
+				return searchServiceFile(inputFile);
 			}
 			if (fileName.endsWith(".zip")) {
 				return searchInPluginZip(decompiler, inputFile);
@@ -81,10 +83,16 @@ public class PluginApiScan implements JadxPlugin {
 		return null;
 	}
 
-	private static @Nullable List<String> searchServiceFile(ZipReader zipReader, File jarFile) throws IOException {
-		try (ZipContent jar = zipReader.open(jarFile)) {
-			IZipEntry serviceFile = jar.searchEntry(PLUGIN_SERVICE_FILE);
-			return serviceFile != null ? parseServiceFile(serviceFile) : null;
+	// plugin loader uses java classes to read jar, results of jadx zip reader can be different
+	private static @Nullable List<String> searchServiceFile(File jarFile) throws IOException {
+		try (ZipFile jar = new ZipFile(jarFile)) {
+			ZipEntry serviceFile = jar.getEntry(PLUGIN_SERVICE_FILE);
+			if (serviceFile == null) {
+				return null;
+			}
+			try (InputStream in = jar.getInputStream(serviceFile)) {
+				return parseServiceFile(in.readNBytes(MAX_SERVICE_FILE_SIZE));
+			}
 		}
 	}
 
@@ -92,11 +100,10 @@ public class PluginApiScan implements JadxPlugin {
 	 * Plugin zip is unpacked on install and only jars from its root are loaded
 	 */
 	private static @Nullable List<String> searchInPluginZip(JadxDecompiler decompiler, File zipFile) throws IOException {
-		ZipReader zipReader = decompiler.getZipReader();
 		// temp dir is removed when the previous project is closed
 		Path tempDir = Files.createDirectories(decompiler.getArgs().getFilesGetter().getTempDir());
 		List<String> entryClasses = null;
-		try (ZipContent zip = zipReader.open(zipFile)) {
+		try (ZipContent zip = decompiler.getZipReader().open(zipFile)) {
 			for (IZipEntry entry : zip.getEntries()) {
 				String name = entry.getName();
 				if (name.indexOf('/') != -1 || !name.toLowerCase(Locale.ROOT).endsWith(".jar")) {
@@ -107,7 +114,7 @@ public class PluginApiScan implements JadxPlugin {
 					try (InputStream in = entry.getInputStream()) {
 						Files.copy(in, jar, StandardCopyOption.REPLACE_EXISTING);
 					}
-					List<String> classes = searchServiceFile(zipReader, jar.toFile());
+					List<String> classes = searchServiceFile(jar.toFile());
 					if (classes != null) {
 						if (entryClasses == null) {
 							entryClasses = new ArrayList<>();
@@ -124,10 +131,10 @@ public class PluginApiScan implements JadxPlugin {
 		return entryClasses;
 	}
 
-	private static List<String> parseServiceFile(IZipEntry serviceFile) {
+	private static List<String> parseServiceFile(byte[] bytes) {
 		List<String> classes = new ArrayList<>();
-		String content = new String(serviceFile.getBytes(), StandardCharsets.UTF_8);
-		for (String line : content.split("\n")) {
+		String content = new String(bytes, StandardCharsets.UTF_8);
+		for (String line : content.split("[\r\n]")) {
 			int commentStart = line.indexOf('#');
 			String clsName = (commentStart == -1 ? line : line.substring(0, commentStart)).trim();
 			if (!clsName.isEmpty()) {
