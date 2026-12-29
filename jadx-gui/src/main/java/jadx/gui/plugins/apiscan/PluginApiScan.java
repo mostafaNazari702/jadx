@@ -114,6 +114,8 @@ public class PluginApiScan implements JadxPlugin {
 						}
 						entryClasses.addAll(classes);
 					}
+				} catch (Exception e) {
+					LOG.warn("Plugin scan skipped for jar in zip: {}", name, e);
 				} finally {
 					Files.deleteIfExists(jar);
 				}
