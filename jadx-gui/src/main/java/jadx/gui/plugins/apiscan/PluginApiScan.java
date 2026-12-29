@@ -57,7 +57,7 @@ public class PluginApiScan implements JadxPlugin {
 	private static final Pattern PLUGIN_SERVICE_DIR = Pattern.compile(
 			"jadx\\.api\\.plugins\\.JadxPlugin[. ]*[/\\\\]+([^/\\\\]+?)[. ]*(?:[/\\\\]|$)", Pattern.CASE_INSENSITIVE);
 	private static final Pattern NOT_PRINTABLE_ASCII = Pattern.compile("[^!-~]");
-	private static final Pattern CURRENT_DIR = Pattern.compile("[.\\\\]*");
+	private static final Pattern CURRENT_DIR = Pattern.compile("(?:[a-z]:)?[.\\\\]*");
 
 	private final List<String> entryClasses;
 	private @Nullable JadxGuiContextExt guiContextExt;
