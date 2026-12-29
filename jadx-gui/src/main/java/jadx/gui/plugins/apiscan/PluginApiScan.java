@@ -16,7 +16,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipException;
@@ -54,8 +53,6 @@ public class PluginApiScan implements JadxPlugin {
 	private static final Logger LOG = LoggerFactory.getLogger(PluginApiScan.class);
 	private static final String PLUGIN_SERVICE_FILE = "META-INF/services/jadx.api.plugins.JadxPlugin";
 	private static final String PLUGIN_SERVICE_NAME = "jadx.api.plugins.jadxplugin"; // in lower case
-	private static final Pattern PLUGIN_SERVICE_DIR = Pattern.compile(
-			"jadx\\.api\\.plugins\\.JadxPlugin[. ]*[/\\\\]+([^/\\\\]+?)[. ]*(?:[/\\\\]|$)", Pattern.CASE_INSENSITIVE);
 	private static final Pattern NOT_PRINTABLE_ASCII = Pattern.compile("[^!-~]");
 	private static final Pattern CURRENT_DIR = Pattern.compile("(?:[a-z]:)?[.\\\\]*");
 
@@ -162,16 +159,11 @@ public class PluginApiScan implements JadxPlugin {
 	}
 
 	private static @Nullable List<String> searchInZipEntry(IZipEntry entry, Path tempDir) throws IOException {
-		String entryName = entry.getName();
-		if (toLooseName(entryName).contains(PLUGIN_SERVICE_NAME)) {
-			Matcher matcher = PLUGIN_SERVICE_DIR.matcher(entryName);
-			if (matcher.find()) {
-				// class loader reads directory as a list of file names
-				return Collections.singletonList(matcher.group(1));
-			}
+		if (toLooseName(entry.getName()).contains(PLUGIN_SERVICE_NAME)) {
 			if (entry.isDirectory()) {
 				return Collections.emptyList();
 			}
+			// can be not a service file, but entry classes are also searched by type
 			try (InputStream in = entry.getInputStream()) {
 				return parseServiceFile(in);
 			}
@@ -191,7 +183,7 @@ public class PluginApiScan implements JadxPlugin {
 			}
 			return searchServiceFile(file.toFile());
 		} catch (ZipException e) {
-			LOG.debug("Not a jar: {}", entryName, e);
+			LOG.debug("Not a jar: {}", entry.getName(), e);
 			return null;
 		} finally {
 			Files.deleteIfExists(file);
@@ -239,7 +231,7 @@ public class PluginApiScan implements JadxPlugin {
 				comment = false;
 			} else if (ch == '#') {
 				comment = true;
-			} else if (!comment && ch > ' ' && clsName.length() < 0xFFFF) {
+			} else if (!comment && ch > ' ' && clsName.length() < 4096) {
 				clsName.append((char) ch);
 			}
 		}

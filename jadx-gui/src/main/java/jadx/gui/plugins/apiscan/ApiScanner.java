@@ -11,6 +11,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 import org.jetbrains.annotations.Nullable;
@@ -106,7 +107,7 @@ public final class ApiScanner {
 	}
 
 	/**
-	 * Methods reachable by calls from plugin entry classes.
+	 * Methods reachable by calls from plugin entry classes and other classes called by jadx.
 	 * Anonymous class constructor also reach all class methods to include callbacks.
 	 */
 	private Set<MethodNode> collectReachable() {
@@ -115,6 +116,11 @@ public final class ApiScanner {
 		for (String clsName : entryClasses) {
 			ClassNode cls = root.resolveRawClass(clsName);
 			if (cls != null) {
+				addClass(cls, reachable, queue);
+			}
+		}
+		for (ClassNode cls : root.getClasses()) {
+			if (isCalledByJadx(cls)) {
 				addClass(cls, reachable, queue);
 			}
 		}
@@ -128,6 +134,22 @@ public final class ApiScanner {
 			}
 		}
 		return reachable;
+	}
+
+	/**
+	 * Check if class extends or implements type from jadx API
+	 */
+	private boolean isCalledByJadx(ClassNode cls) {
+		AtomicBoolean found = new AtomicBoolean(false);
+		cls.visitSuperTypes((type, superType) -> {
+			if (superType.isObject()) {
+				String name = superType.getObject();
+				if (name.startsWith("jadx.") && root.resolveClass(ClassInfo.fromName(root, name)) == null) {
+					found.set(true);
+				}
+			}
+		});
+		return found.get();
 	}
 
 	private static void addClass(ClassNode cls, Set<MethodNode> reachable, Deque<MethodNode> queue) {
