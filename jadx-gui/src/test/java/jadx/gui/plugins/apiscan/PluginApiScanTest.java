@@ -1,5 +1,6 @@
 package jadx.gui.plugins.apiscan;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -7,11 +8,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -263,10 +267,7 @@ class PluginApiScanTest {
 		wrongName[nameStart] = 'X';
 		checkScanned(buildZip("evil-plugin.jar", wrongName));
 
-		byte[] wrongSize = Files.readAllBytes(jar);
-		ByteBuffer.wrap(wrongSize).order(ByteOrder.LITTLE_ENDIAN)
-				.putInt(nameStart - 12, 10)
-				.putInt(nameStart - 8, 1_000_000);
+		byte[] wrongSize = buildJarWithWrongSize(PLUGIN_SERVICE_FILE);
 		checkScanned(buildZip("evil-plugin.jar", wrongSize));
 
 		Files.write(jar, wrongName);
@@ -289,6 +290,34 @@ class PluginApiScanTest {
 					.extracting(ApiUsage::getApi)
 					.contains("java.lang.Runtime.exec");
 		}
+	}
+
+	/**
+	 * Store files without compression: jadx zip reader ignores wrong sizes for compressed files
+	 */
+	private byte[] buildJarWithWrongSize(String fileName) throws Exception {
+		buildJar(PLUGIN_SRC, true);
+		Map<String, byte[]> files = new LinkedHashMap<>();
+		files.put("evil/EvilPlugin.class", Files.readAllBytes(tempDir.resolve("classes/evil/EvilPlugin.class")));
+		files.put(PLUGIN_SERVICE_FILE, "evil.EvilPlugin".getBytes(StandardCharsets.UTF_8));
+		ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+		try (ZipOutputStream out = new ZipOutputStream(bytes)) {
+			out.setMethod(ZipOutputStream.STORED);
+			for (Map.Entry<String, byte[]> file : files.entrySet()) {
+				CRC32 crc = new CRC32();
+				crc.update(file.getValue());
+				ZipEntry entry = new ZipEntry(file.getKey());
+				entry.setSize(file.getValue().length);
+				entry.setCrc(crc.getValue());
+				out.putNextEntry(entry);
+				out.write(file.getValue());
+				out.closeEntry();
+			}
+		}
+		byte[] jar = bytes.toByteArray();
+		int nameStart = new String(jar, StandardCharsets.ISO_8859_1).indexOf(fileName);
+		ByteBuffer.wrap(jar).order(ByteOrder.LITTLE_ENDIAN).putInt(nameStart - 8, 1_000_000);
+		return jar;
 	}
 
 	private Path buildZip(Object... namesAndContent) throws Exception {
