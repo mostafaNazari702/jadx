@@ -179,12 +179,24 @@ class PluginApiScanTest {
 
 	@Test
 	void openDamagedPluginZip() throws Exception {
-		JadxArgs args = buildZipArgs("evil-plugin.jar");
-		Path zip = args.getInputFiles().get(0).toPath();
-		ByteBuffer buf = ByteBuffer.wrap(Files.readAllBytes(zip)).order(ByteOrder.LITTLE_ENDIAN);
-		int centralDir = buf.getInt(buf.capacity() - 6);
-		buf.putInt(centralDir + 24, 1); // wrong uncompressed size
-		Files.write(zip, buf.array());
+		// wrong uncompressed size
+		checkOpenDamaged(buildZipArgs("evil-plugin.jar"), 24, 1);
+	}
+
+	@Test
+	void openDamagedPluginJar() throws Exception {
+		// wrong entry offset
+		checkOpenDamaged(buildArgs(PLUGIN_SRC, true), 42, Integer.MAX_VALUE);
+	}
+
+	private static void checkOpenDamaged(JadxArgs args, int headerField, int value) throws Exception {
+		Path file = args.getInputFiles().get(0).toPath();
+		ByteBuffer buf = ByteBuffer.wrap(Files.readAllBytes(file)).order(ByteOrder.LITTLE_ENDIAN);
+		for (int pos = buf.getInt(buf.capacity() - 6); buf.getInt(pos) == 0x02014b50;) {
+			buf.putInt(pos + headerField, value);
+			pos += 46 + buf.getShort(pos + 28) + buf.getShort(pos + 30) + buf.getShort(pos + 32);
+		}
+		Files.write(file, buf.array());
 
 		try (JadxDecompiler jadx = new JadxDecompiler(args)) {
 			assertThat(PluginApiScan.register(jadx)).isNull();
