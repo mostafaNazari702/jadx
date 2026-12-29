@@ -61,6 +61,20 @@ class UsageInfoCacheTest extends IntegrationTest {
 		assertThat(usageFile).doesNotExist();
 	}
 
+	@Test
+	public void ignoreDataFromOtherOptions() {
+		getArgs().setMoveInnerClasses(false);
+		assertThat(loadUsageData()).isNull();
+		assertThat(usageFile).doesNotExist();
+	}
+
+	@Test
+	public void ignoreDataFromOtherPluginOptions() {
+		getArgs().setPluginOptions(Collections.singletonMap("java-convert.d8-desugar", "yes"));
+		assertThat(loadUsageData()).isNull();
+		assertThat(usageFile).doesNotExist();
+	}
+
 	private Object loadUsageData() {
 		return new UsageInfoCache(tempDir, inputs).get(root);
 	}
