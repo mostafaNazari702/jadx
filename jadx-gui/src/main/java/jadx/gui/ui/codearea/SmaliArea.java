@@ -146,6 +146,10 @@ public final class SmaliArea extends AbstractCodeArea implements CodeAreaSyncerA
 		return new LoadTask<>(
 				model::loadCode,
 				code -> {
+					// tab selection can queue a second load, breakpoints toggle if set again
+					if (isDisposed() || isLoaded()) {
+						return;
+					}
 					model.loadUI(code);
 					setCaretPosition(0);
 					setLoaded();
