@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
@@ -256,6 +257,32 @@ class PluginApiScanTest {
 		checkScanned(buildZip("a.jar/evil/EvilPlugin.class", cls, "a.jar/" + PLUGIN_SERVICE_FILE, serviceFile));
 		byte[] rootJar = Files.readAllBytes(buildZip("other.txt", new byte[0]));
 		checkScanned(buildZip("a.jar", rootJar, "lib/evil/EvilPlugin.class", cls, "lib/" + PLUGIN_SERVICE_FILE, serviceFile));
+	}
+
+	@Test
+	void scanPluginWithNamesChangedOnUnpack() throws Exception {
+		byte[] jar = Files.readAllBytes(buildJar(PLUGIN_SRC, true));
+		// Windows removes dots at the end of file names
+		checkScanned(buildZip("a.jar.", jar));
+		checkScanned(buildZip("a.jar. .", jar));
+		checkScanned(buildZip(".\\./A.JAR", jar));
+		checkScanned(buildZip("lib\\a.jar", jar, "a.jar", new byte[0]));
+
+		byte[] cls = Files.readAllBytes(tempDir.resolve("classes/evil/EvilPlugin.class"));
+		byte[] serviceFile = "evil.EvilPlugin".getBytes(StandardCharsets.UTF_8);
+		checkScanned(buildZip("a.jar./evil/EvilPlugin.class", cls, "a.jar/META-INF./services./jadx.api.plugins.JadxPlugin.", serviceFile));
+		checkScanned(buildZip("a.jar/evil/EvilPlugin.class", cls, "a.jar/" + PLUGIN_SERVICE_FILE.toUpperCase(Locale.ROOT), serviceFile));
+	}
+
+	@Test
+	void scanPluginWithServiceDirectory() throws Exception {
+		// class loader reads directory as a list of file names
+		buildJar(PLUGIN_SRC, true);
+		byte[] cls = Files.readAllBytes(tempDir.resolve("classes/evil/EvilPlugin.class"));
+		checkScanned(buildZip("a.jar/evil/EvilPlugin.class", cls, "a.jar/" + PLUGIN_SERVICE_FILE + "/evil.EvilPlugin", new byte[0]));
+		checkScanned(buildZip("a.jar/evil/EvilPlugin.class", cls, "a.jar/" + PLUGIN_SERVICE_FILE + "/evil.EvilPlugin/", new byte[0]));
+		checkScanned(
+				buildZip("a.jar/evil/EvilPlugin.class", cls, "a.jar/" + PLUGIN_SERVICE_FILE + "./evil.EvilPlugin./a.txt", new byte[0]));
 	}
 
 	@Test
