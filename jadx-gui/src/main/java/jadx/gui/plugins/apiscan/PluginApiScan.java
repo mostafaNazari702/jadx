@@ -187,7 +187,8 @@ public class PluginApiScan implements JadxPlugin {
 
 	private static @Nullable List<String> searchInFile(IZipEntry entry, Path tempDir) throws IOException {
 		try (InputStream in = entry.getInputStream()) {
-			if (!containsServiceFileName(in)) {
+			// file names in jar are not compressed, so other files can be skipped without unpacking
+			if (!contains(in, PLUGIN_SERVICE_FILE.getBytes(StandardCharsets.US_ASCII))) {
 				return null;
 			}
 		}
@@ -206,23 +207,21 @@ public class PluginApiScan implements JadxPlugin {
 	}
 
 	/**
-	 * File names in jar are not compressed, so other files can be skipped without unpacking
+	 * First byte of the searched data must be unique in it
 	 */
-	private static boolean containsServiceFileName(InputStream in) throws IOException {
-		byte[] name = PLUGIN_SERVICE_FILE.getBytes(StandardCharsets.US_ASCII);
+	static boolean contains(InputStream in, byte[] data) throws IOException {
 		byte[] buf = new byte[32 * 1024];
 		int matched = 0;
 		int len;
 		while ((len = in.read(buf)) != -1) {
 			for (int i = 0; i < len; i++) {
-				if (buf[i] == name[matched]) {
+				if (buf[i] == data[matched]) {
 					matched++;
-					if (matched == name.length) {
+					if (matched == data.length) {
 						return true;
 					}
 				} else {
-					// first char is unique
-					matched = buf[i] == name[0] ? 1 : 0;
+					matched = buf[i] == data[0] ? 1 : 0;
 				}
 			}
 		}
