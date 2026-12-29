@@ -7,11 +7,15 @@ import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 
 import javax.swing.Action;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
+import javax.swing.JPasswordField;
+import javax.swing.JSpinner;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
 import javax.swing.LookAndFeel;
+import javax.swing.SpinnerNumberModel;
 import javax.swing.UIManager;
 import javax.swing.text.JTextComponent;
 
@@ -19,6 +23,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.FlatLightLaf;
 
 import jadx.gui.settings.JadxSettings;
@@ -97,12 +102,56 @@ class TextCaretActionsTest {
 		assertThat(area.getSelectedText()).isNull();
 	}
 
+	@Test
+	void passwordField() {
+		checkBothSides(new JPasswordField("12345"));
+	}
+
+	@Test
+	void spinner() {
+		JSpinner spinner = new JSpinner(new SpinnerNumberModel(12345, 0, 99999, 1));
+		spinner.setEditor(new JSpinner.NumberEditor(spinner, "#"));
+		checkBothSides(((JSpinner.DefaultEditor) spinner.getEditor()).getTextField());
+	}
+
+	@Test
+	void comboBox() {
+		JComboBox<String> comboBox = new JComboBox<>(new String[] { "Mover" });
+		comboBox.setEditable(true);
+		checkBothSides((JTextComponent) comboBox.getEditor().getEditorComponent());
+	}
+
+	@Test
+	void keepAfterLafChange() {
+		JTextField field = new JTextField("Mover");
+		try {
+			setLaf(FlatDarkLaf.NAME);
+			field.updateUI();
+			checkBothSides(field);
+			checkBothSides(new JTextField("Mover"));
+		} finally {
+			setLaf(FlatLightLaf.NAME);
+		}
+	}
+
 	private static void setLaf(String name) {
 		JadxSettings settings = new JadxSettings(JadxSettings.buildConfigAdapter());
 		settings.loadSettingsFromJsonString("{}");
 		settings.setLafTheme(name);
 		assertThat(LafManager.updateLaf(settings)).isTrue();
 		assertThat(UIManager.getLookAndFeel().getName()).isEqualTo(name);
+	}
+
+	private static void checkBothSides(JTextComponent textCmp) {
+		painted(textCmp);
+		textCmp.setCaretPosition(1);
+		textCmp.moveCaretPosition(4);
+		press(textCmp, KeyEvent.VK_LEFT, 0);
+		assertThat(textCmp.getCaretPosition()).isEqualTo(1);
+		textCmp.setCaretPosition(4);
+		textCmp.moveCaretPosition(1);
+		press(textCmp, KeyEvent.VK_RIGHT, 0);
+		assertThat(textCmp.getCaretPosition()).isEqualTo(4);
 	}
 
 	// default caret moves need a painted text component
