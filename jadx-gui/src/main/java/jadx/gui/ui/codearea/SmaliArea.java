@@ -200,6 +200,7 @@ public final class SmaliArea extends AbstractCodeArea implements CodeAreaSyncerA
 			return;
 		}
 		pendingDebugPos = -1;
+		getFoldManager().ensureOffsetNotInClosedFold(pos);
 		model.togglePosHighlight(pos);
 		scrollToPos(pos);
 	}
