@@ -68,6 +68,7 @@ public final class SmaliArea extends AbstractCodeArea implements CodeAreaSyncerA
 
 	private final JNode textNode;
 	private final SmaliModel model;
+	private int pendingDebugPos = -1;
 
 	SmaliArea(ContentPanel contentPanel, JClass node, boolean showBytecode) {
 		super(contentPanel, node);
@@ -153,6 +154,10 @@ public final class SmaliArea extends AbstractCodeArea implements CodeAreaSyncerA
 					model.loadUI(code);
 					setCaretPosition(0);
 					setLoaded();
+					if (pendingDebugPos != -1) {
+						// scroll needs a layout updated for the new text
+						SwingUtilities.invokeLater(this::showPendingDebugPos);
+					}
 				});
 	}
 
@@ -181,7 +186,20 @@ public final class SmaliArea extends AbstractCodeArea implements CodeAreaSyncerA
 	}
 
 	public void scrollToDebugPos(int pos) {
+		pendingDebugPos = pos;
+		if (isLoaded()) {
+			showPendingDebugPos();
+		}
+	}
+
+	private void showPendingDebugPos() {
+		int pos = pendingDebugPos;
+		if (pos == -1 || isDisposed()) {
+			return;
+		}
+		pendingDebugPos = -1;
 		model.togglePosHighlight(pos);
+		scrollToPos(pos);
 	}
 
 	@Override
