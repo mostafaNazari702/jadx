@@ -132,6 +132,25 @@ class SmaliAreaLoadTest {
 	}
 
 	@Test
+	void debuggerJumpExpandsCollapsedMethod() throws Exception {
+		openBytecodeArea();
+		runNextLoad();
+		int pos = methodPos("return-void");
+		int line = area.getLineOfOffset(pos);
+		SwingUtilities.invokeAndWait(() -> {
+			area.getFoldManager().reparse();
+			for (int i = 0; i < area.getFoldManager().getFoldCount(); i++) {
+				area.getFoldManager().getFold(i).setCollapsed(true);
+			}
+		});
+		assertThat(area.getFoldManager().isLineHidden(line)).isTrue();
+
+		SwingUtilities.invokeAndWait(() -> area.scrollToDebugPos(pos));
+		assertThat(area.getFoldManager().isLineHidden(line)).isFalse();
+		assertThat(area.getCaretPosition()).isEqualTo(pos);
+	}
+
+	@Test
 	void closeBeforeLoad() throws Exception {
 		openBytecodeArea();
 		SwingUtilities.invokeAndWait(() -> {
