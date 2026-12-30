@@ -317,6 +317,78 @@ class PluginApiScanTest {
 	}
 
 	@Test
+	void openPluginWithCycleInSuperTypes() throws Exception {
+		buildJar(Arrays.asList("package evil;", "class First {}", "class Second extends First {}"), false);
+		byte[] second = Files.readAllBytes(tempDir.resolve("classes/evil/Second.class"));
+		buildJar(Arrays.asList("package evil;", "class Second {}", "class First extends Second {}"), false);
+		byte[] first = Files.readAllBytes(tempDir.resolve("classes/evil/First.class"));
+		byte[] cls = buildClass(PLUGIN_SRC, "EvilPlugin");
+		byte[] serviceFile = "evil.EvilPlugin".getBytes(StandardCharsets.UTF_8);
+		byte[] jar = Files.readAllBytes(buildZip("evil/First.class", first, "evil/Second.class", second,
+				"evil/EvilPlugin.class", cls, PLUGIN_SERVICE_FILE, serviceFile));
+		checkScanned(buildZip("a.jar", jar));
+	}
+
+	@Test
+	void findEntryClassWithBundledPluginType() throws Exception {
+		List<String> src = Arrays.asList(
+				"package evil;",
+				"public class EvilPlugin extends jadx.plugins.input.java.JavaInputPlugin {",
+				"	public void run() throws Exception {",
+				"		Runtime.getRuntime().exec(\"calc\");",
+				"	}",
+				"}",
+				"class Pass implements jadx.api.plugins.JadxPlugin {",
+				"}");
+		byte[] cls = buildClass(src, "EvilPlugin");
+		byte[] pass = Files.readAllBytes(tempDir.resolve("classes/evil/Pass.class"));
+		checkScanned(buildZip("a.jar/evil/EvilPlugin.class", cls, "a.jar/evil/Pass.class", pass,
+				"a.jar/" + PLUGIN_SERVICE_FILE + "/evil.EvilPlugin", new byte[0]));
+	}
+
+	@Test
+	void findEntryClassWithReplacedSuperType() throws Exception {
+		byte[] jar = Files.readAllBytes(buildJar(TYPED_PLUGIN_SRC, true));
+		byte[] base = buildClass(Arrays.asList("package evil;", "abstract class Base {}",
+				"class Pass implements jadx.api.plugins.JadxPlugin {}"), "Base");
+		byte[] pass = Files.readAllBytes(tempDir.resolve("classes/evil/Pass.class"));
+		byte[] safeJar = Files.readAllBytes(buildZip("evil/Base.class", base, "evil/Pass.class", pass));
+		checkScanned(buildZip("z.jar", safeJar, "jadx.api.plugins.JadxPlugin.jar", jar));
+	}
+
+	@Test
+	void findInheritedEntryMethod() throws Exception {
+		List<String> src = Arrays.asList(
+				"package evil;",
+				"public class EvilPlugin {",
+				"	public static class Base {",
+				"		public void init() throws Exception {",
+				"			Runtime.getRuntime().exec(\"calc\");",
+				"		}",
+				"	}",
+				"}",
+				"class Entry extends EvilPlugin.Base implements jadx.api.plugins.JadxPlugin {",
+				"}");
+		byte[] jar = Files.readAllBytes(buildZip(
+				"evil/Entry.class", buildClass(src, "Entry"),
+				"evil/EvilPlugin.class", Files.readAllBytes(tempDir.resolve("classes/evil/EvilPlugin.class")),
+				"evil/EvilPlugin$Base.class", Files.readAllBytes(tempDir.resolve("classes/evil/EvilPlugin$Base.class")),
+				PLUGIN_SERVICE_FILE, "evil.Entry".getBytes(StandardCharsets.UTF_8)));
+		checkScanned(buildZip("a.jar", jar));
+	}
+
+	@Test
+	void useAllCodeIfEntryClassNotFound() throws Exception {
+		byte[] cls = buildClass(PLUGIN_SRC, "EvilPlugin");
+		checkScanned(buildZip("a.jar/evil/EvilPlugin.class", cls, "a.jar/" + PLUGIN_SERVICE_FILE + "/evil.EvilPlugin", new byte[0]));
+	}
+
+	private byte[] buildClass(List<String> src, String clsName) throws Exception {
+		buildJar(src, false);
+		return Files.readAllBytes(tempDir.resolve("classes/evil/" + clsName + ".class"));
+	}
+
+	@Test
 	void scanPluginWithDriveInPath() throws Exception {
 		byte[] jar = Files.readAllBytes(buildJar(PLUGIN_SRC, true));
 		// path in current directory for Windows
@@ -450,7 +522,10 @@ class PluginApiScanTest {
 		Files.createDirectories(apiFile.getParent());
 		Files.writeString(apiFile, "package jadx.api.plugins; public interface JadxPlugin {}");
 		Path apiClassesDir = Files.createDirectories(tempDir.resolve("api-classes"));
-		assertThat(compiler.run(null, null, null, "-d", apiClassesDir.toString(), apiFile.toString())).isZero();
+		Path pluginFile = tempDir.resolve("api/jadx/plugins/input/java/JavaInputPlugin.java");
+		Files.createDirectories(pluginFile.getParent());
+		Files.writeString(pluginFile, "package jadx.plugins.input.java; public class JavaInputPlugin {}");
+		assertThat(compiler.run(null, null, null, "-d", apiClassesDir.toString(), apiFile.toString(), pluginFile.toString())).isZero();
 		int compileResult = compiler.run(null, null, null, "-cp", apiClassesDir.toString(),
 				"-d", classesDir.toString(), srcFile.toString());
 		assertThat(compileResult).isZero();
