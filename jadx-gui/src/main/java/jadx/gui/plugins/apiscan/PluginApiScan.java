@@ -55,7 +55,7 @@ public class PluginApiScan implements JadxPlugin {
 	private static final String PLUGIN_SERVICE_FILE = "META-INF/services/jadx.api.plugins.JadxPlugin";
 	private static final String PLUGIN_SERVICE_NAME = "jadx.api.plugins.jadxplugin"; // in lower case
 	private static final Pattern NOT_PRINTABLE_ASCII = Pattern.compile("[^!-~]");
-	private static final Pattern FILE_NAME_END = Pattern.compile("[. ]+$"); // removed by Windows
+	private static final Pattern FILE_NAME_END = Pattern.compile("(?<![. ])[. ]++$"); // removed by Windows
 	private static final Pattern CURRENT_DIR = Pattern.compile("(?:[a-z]:)?[.\\\\]*");
 
 	private final List<String> entryClasses;
