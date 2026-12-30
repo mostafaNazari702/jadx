@@ -1,5 +1,5 @@
-name: Decompilation issue
-description: Create a report to help us improve jadx decompiler
+name: Decompilation bug
+description: Wrong or missing code or resources, or an error while decompiling
 title: '[core] '
 labels:
   - 'type: bug'
@@ -8,33 +8,50 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Checks before submit**
-        - check [Troubleshooting Q&A](https://github.com/skylot/jadx/wiki/Troubleshooting-Q&A) section on wiki
-        - try [latest unstable build](https://nightly.link/skylot/jadx/workflows/build-artifacts/master), maybe issue already fixed
-        - search existing issues by exception message
+        **Before you submit**
+        - check the [Troubleshooting Q&A](https://github.com/skylot/jadx/wiki/Troubleshooting-Q&A)
+        - try the [latest release](https://github.com/mostafaNazari702/jadx/releases/latest), the bug may already be fixed
+        - search the [existing issues](https://github.com/mostafaNazari702/jadx/issues?q=is%3Aissue) by error message
+        - report security problems [privately](https://github.com/mostafaNazari702/jadx/security/policy), not here
   - type: textarea
     id: details
     attributes:
-      label: Issue details
-      placeholder: >-
-        Describe issue
+      label: Description
+      description: What is wrong, and what did you expect instead?
     validations:
       required: true
-  - type: textarea
-    id: logs
-    attributes:
-      label: Relevant log output or stacktrace
-      description: Please copy and paste any relevant log output. This will be automatically formatted into code, so no need for backticks.
-      render: java
-  - type: textarea
-    id: sample
-    attributes:
-      label: Provide sample and class/method full name
-      description: |
-        - sample: attach or provide a link
-        - full name of class or method with issue
-        - other details which may help to reproduce issue
   - type: input
     id: jadx-version
     attributes:
-      label: Jadx version
+      label: JADX version
+      description: Shown by `jadx --version` and in jadx-gui under Help > About.
+    validations:
+      required: true
+  - type: input
+    id: class-name
+    attributes:
+      label: Class or method
+      description: Full name of the class or method with the problem.
+      placeholder: com.example.Main.onCreate
+  - type: textarea
+    id: sample
+    attributes:
+      label: Sample file
+      description: |
+        Attach the file or add a link to it. Most decompilation bugs can't be fixed without one.
+        GitHub doesn't accept `.apk` files, so add `.zip` to the end of the file name.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log or stack trace
+      description: Paste it as it is, it will be formatted as code.
+      render: java
+  - type: dropdown
+    id: original-jadx
+    attributes:
+      label: Same problem in the original JADX?
+      description: Only if you have tried a release of skylot/jadx.
+      options:
+        - 'Yes'
+        - 'No'
+        - Not tested
