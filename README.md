@@ -42,20 +42,24 @@ The GUI also lets you:
 
 For more, see the [GUI features overview](https://github.com/skylot/jadx/wiki/jadx-gui-features-overview) and the [key bindings](https://github.com/skylot/jadx/wiki/JADX-GUI-Key-bindings).
 
-### Download
-- release
-  from [GitHub: ![Latest release](https://img.shields.io/github/release/skylot/jadx.svg)](https://github.com/skylot/jadx/releases/latest)
-- latest [unstable build ![GitHub commits since tagged version (branch)](https://img.shields.io/github/commits-since/skylot/jadx/latest/master)](https://nightly.link/skylot/jadx/workflows/build-artifacts/master)
+## Download
 
-For `jadx-<version>.zip`, unpack it, go to the `bin` directory and run:
-- `jadx` - command-line version
-- `jadx-gui` - GUI version
+Get the files from the [latest release](https://github.com/mostafaNazari702/jadx/releases/latest):
 
-On Windows, run the `.bat` files with a double-click.
-For the Windows bundles, unpack and run `jadx-gui-<version>.exe`.
+| File | System | Includes | Java |
+|---|---|---|---|
+| `jadx-<version>.zip` | Windows, Linux, macOS | Command line and GUI | Install separately |
+| `jadx-gui-<version>.msi` | Windows | GUI, as an installer | Included |
+| `jadx-gui-<version>-with-jre-win.zip` | Windows | GUI | Included |
+| `jadx-gui-<version>-win.zip` | Windows | GUI | Install separately |
+| `jadx-gui-<version>-mac-aarch64.dmg` | macOS (Apple silicon) | GUI | Included |
+| `jadx-gui-<version>-mac-x86_64.dmg` | macOS (Intel) | GUI | Included |
 
-**Note:** make sure you have 64-bit Java 11 or later installed (not needed for the `with-jre` bundle).
-For Windows, you can download it from [oracle.com](https://www.oracle.com/java/technologies/downloads/#jdk25-windows) (select the x64 Installer).
+Where Java isn't included, install a 64-bit Java 11 or later, for example from [Adoptium](https://adoptium.net/temurin/releases/).
+
+- **`jadx-<version>.zip`**: unpack it and run `jadx` or `jadx-gui` from the `bin` directory. On Windows, use the `.bat` files.
+- **Windows ZIP files**: unpack and run `jadx-gui-<version>.exe`.
+- **Windows installer**: it replaces the original JADX if that was also installed from an `.msi` file.
 
 ### Install
 - Arch Linux
