@@ -21,7 +21,7 @@ body:
     id: jadx-version
     attributes:
       label: JADX version
-      description: Shown by `jadx --version` and in jadx-gui under Help > About.
+      description: Shown by `jadx --version` and in the About window of jadx-gui.
     validations:
       required: true
   - type: textarea

@@ -24,14 +24,14 @@ body:
     id: jadx-version
     attributes:
       label: JADX version
-      description: Shown under Help > About.
+      description: Shown in the About window (Help menu, on macOS in the app menu).
     validations:
       required: true
   - type: input
     id: java-version
     attributes:
       label: Java version
-      description: Only needed if you installed Java yourself. Shown under Help > About.
+      description: Only needed if you installed Java yourself. Shown in the About window too.
   - type: dropdown
     id: os
     attributes:
