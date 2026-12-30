@@ -22,6 +22,7 @@ public class PluginRuntime implements Comparable<PluginRuntime> {
 
 	private @Nullable AppContext appContext;
 	private @Nullable PluginContext pluginContext;
+	private boolean canChangeCode;
 
 	/**
 	 * Plugin options stored here to allow 'global' options without project (decompiler).
@@ -113,6 +114,17 @@ public class PluginRuntime implements Comparable<PluginRuntime> {
 
 	public boolean isInitialized() {
 		return pluginContext != null;
+	}
+
+	/**
+	 * Plugin added passes, inputs or other things which can change code or resources
+	 */
+	public boolean canChangeCode() {
+		return canChangeCode;
+	}
+
+	void setCanChangeCode(boolean canChangeCode) {
+		this.canChangeCode = canChangeCode;
 	}
 
 	public @Nullable JadxPluginOptions getOptions() {

@@ -102,6 +102,10 @@ public class PluginContext implements JadxPluginContext, JadxPluginRuntimeData, 
 		}
 	}
 
+	boolean canChangeCode() {
+		return !codeInputs.isEmpty() || inputsHashSupplier != null;
+	}
+
 	private String defaultOptionsHash() {
 		JadxPluginOptions options = pluginRuntime.getOptions();
 		if (options == null) {

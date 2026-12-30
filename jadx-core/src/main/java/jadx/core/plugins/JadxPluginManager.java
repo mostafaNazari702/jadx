@@ -251,7 +251,7 @@ public class JadxPluginManager {
 				if (pluginRuntime.getAppContext() == null) {
 					pluginRuntime.setAppContext(defAppContext);
 				}
-				pluginRuntime.init(new PluginContext(decompiler, pluginsData, pluginRuntime));
+				initPlugin(decompiler, pluginRuntime);
 			} catch (Exception e) {
 				LOG.error("Failed to init plugin: {}", pluginRuntime.getPluginId(), e);
 			}
@@ -265,6 +265,18 @@ public class JadxPluginManager {
 				}
 			}
 		}
+	}
+
+	private void initPlugin(JadxDecompiler decompiler, PluginRuntime pluginRuntime) {
+		PluginContext pluginContext = new PluginContext(decompiler, pluginsData, pluginRuntime);
+		// plugins can also use decompiler and args directly, so compare state instead of tracking context
+		// calls
+		int extensionsCount = decompiler.getExtensionsCount();
+		String argsHash = decompiler.getArgs().makeCodeArgsHash(null);
+		pluginRuntime.init(pluginContext);
+		pluginRuntime.setCanChangeCode(pluginContext.canChangeCode()
+				|| decompiler.getExtensionsCount() != extensionsCount
+				|| !decompiler.getArgs().makeCodeArgsHash(null).equals(argsHash));
 	}
 
 	public void unloadAll() {
