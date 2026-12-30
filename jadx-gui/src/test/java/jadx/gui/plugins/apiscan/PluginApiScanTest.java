@@ -592,6 +592,14 @@ class PluginApiScanTest {
 	}
 
 	@Test
+	void findClassWithDirectoryName() throws Exception {
+		byte[] cls = buildPluginClass(PLUGIN_SRC);
+		byte[] serviceFile = "evil.EvilPlugin".getBytes(StandardCharsets.UTF_8);
+		byte[] jar = Files.readAllBytes(buildZip(PLUGIN_CLASS_FILE + "/", cls, PLUGIN_SERVICE_FILE, serviceFile));
+		checkHidden(buildZip("evil-plugin.jar", jar), "evil-plugin.jar: " + PLUGIN_CLASS_FILE + "/");
+	}
+
+	@Test
 	void skipModuleInfoFromSeveralJars() throws Exception {
 		byte[] jar = Files.readAllBytes(buildJar(PLUGIN_SRC, true));
 		byte[] firstLib = Files.readAllBytes(buildZip("module-info.class", buildModuleInfo("first")));
