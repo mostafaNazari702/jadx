@@ -81,6 +81,8 @@ public final class ApiScanner {
 			rule(EXIT, "java.lang.System", "exit"),
 			rule(EXIT, "java.lang.Runtime", "exit", "halt"));
 
+	private static final List<String> JADX_PACKAGES = Arrays.asList("jadx.api.", "jadx.core.", "jadx.gui.");
+
 	private static final Map<String, List<ApiRule>> RULES_MAP = RULES.stream().collect(Collectors.groupingBy(rule -> rule.cls));
 
 	private final RootNode root;
@@ -137,16 +139,14 @@ public final class ApiScanner {
 	}
 
 	/**
-	 * Check if class extends or implements type from jadx API
+	 * Check if class extends or implements type from jadx.
+	 * Ignore same types added into plugin: classes from jadx are always used instead.
 	 */
 	private boolean isCalledByJadx(ClassNode cls) {
 		AtomicBoolean found = new AtomicBoolean(false);
 		cls.visitSuperTypes((type, superType) -> {
-			if (superType.isObject()) {
-				String name = superType.getObject();
-				if (name.startsWith("jadx.") && root.resolveClass(ClassInfo.fromName(root, name)) == null) {
-					found.set(true);
-				}
+			if (superType.isObject() && JADX_PACKAGES.stream().anyMatch(superType.getObject()::startsWith)) {
+				found.set(true);
 			}
 		});
 		return found.get();
