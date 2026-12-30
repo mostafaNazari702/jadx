@@ -77,7 +77,7 @@ public class PackageHelper {
 		List<JPackage> list = new ArrayList<>();
 		for (JavaPackage javaPkg : wrapper.getPackages()) {
 			if (javaPkg.isLeaf() || !javaPkg.getClasses().isEmpty()) {
-				JPackage pkg = buildJPackage(javaPkg, false);
+				JPackage pkg = buildJPackage(javaPkg, javaPkg.getFullName(), false);
 				if (addToSameNamePkg(pkg)) {
 					continue;
 				}
@@ -97,7 +97,7 @@ public class PackageHelper {
 		// create nodes for exists packages
 		for (JavaPackage javaPkg : packages) {
 			PackageInfo aliasPkgInfo = javaPkg.getPkgNode().getAliasPkgInfo();
-			JPackage jPkg = buildJPackage(javaPkg, false);
+			JPackage jPkg = buildJPackage(javaPkg, aliasPkgInfo.getFullName(), false);
 			if (addToSameNamePkg(jPkg)) {
 				jPkg = pkgInfoMap.get(aliasPkgInfo);
 			} else {
@@ -131,7 +131,7 @@ public class PackageHelper {
 			}
 			JPackage parentJPkg = pkgMap.get(current);
 			if (parentJPkg == null) {
-				parentJPkg = buildJPackage(currentJPkg.getPkg(), true);
+				parentJPkg = buildJPackage(currentJPkg.getPkg(), current.getFullName(), true);
 				parentJPkg.setName(current.getName());
 				pkgMap.put(current, parentJPkg);
 				if (current.isRoot()) {
@@ -186,8 +186,8 @@ public class PackageHelper {
 		return true;
 	}
 
-	private JPackage buildJPackage(JavaPackage javaPkg, boolean synthetic) {
-		boolean pkgEnabled = isPkgEnabled(javaPkg.getRawFullName(), excludedPackages);
+	private JPackage buildJPackage(JavaPackage javaPkg, String fullName, boolean synthetic) {
+		boolean pkgEnabled = isPkgEnabled(fullName, excludedPackages);
 		List<JClass> classes;
 		if (synthetic) {
 			classes = Collections.emptyList();
