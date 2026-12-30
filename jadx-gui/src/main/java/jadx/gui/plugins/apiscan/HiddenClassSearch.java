@@ -62,6 +62,10 @@ final class HiddenClassSearch {
 	private final Path tempDir;
 
 	private final Set<String> hidden = new TreeSet<>();
+	/**
+	 * Set if plugin is a single jar: it can load files placed near it
+	 */
+	private @Nullable File singleJar;
 
 	static List<String> search(RootNode root, ZipReader zipReader, File pluginFile) {
 		try {
@@ -85,6 +89,7 @@ final class HiddenClassSearch {
 		if (pluginFile.getName().toLowerCase(Locale.ROOT).endsWith(".zip")) {
 			checkZip(pluginFile);
 		} else {
+			singleJar = pluginFile;
 			checkJar(pluginFile, pluginFile.getName());
 		}
 		return new ArrayList<>(hidden);
@@ -191,10 +196,22 @@ final class HiddenClassSearch {
 			references = sb.toString();
 		}
 		for (String reference : references.split("\\s+")) {
-			if (OUTSIDE_REFERENCE.matcher(reference).find() && !reference.equals("JarIndex-Version:")) {
+			if (reference.equals("JarIndex-Version:")) {
+				continue;
+			}
+			// check pattern first: network paths must not be accessed
+			if (OUTSIDE_REFERENCE.matcher(reference).find() || isFileNearPlugin(reference)) {
 				hidden.add(jarName + ": code from " + reference);
 			}
 		}
+	}
+
+	private boolean isFileNearPlugin(String reference) throws IOException {
+		if (singleJar == null || reference.isEmpty()) {
+			return false;
+		}
+		File file = new File(singleJar.getAbsoluteFile().getParentFile(), reference);
+		return file.exists() && !Files.isSameFile(file.toPath(), singleJar.toPath());
 	}
 
 	private void checkClass(InputStream in, String source) {
