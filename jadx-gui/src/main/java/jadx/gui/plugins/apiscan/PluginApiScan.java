@@ -11,7 +11,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -160,17 +159,23 @@ public class PluginApiScan implements JadxPlugin {
 
 	private static @Nullable List<String> searchInZipEntry(IZipEntry entry, Path tempDir) throws IOException {
 		if (toLooseName(entry.getName()).contains(PLUGIN_SERVICE_NAME)) {
-			if (entry.isDirectory()) {
-				return Collections.emptyList();
+			// can be not a service file, so also try to read it as a jar
+			List<String> classes = new ArrayList<>();
+			if (!entry.isDirectory()) {
+				try (InputStream in = entry.getInputStream()) {
+					classes.addAll(parseServiceFile(in));
+				}
+				List<String> jarClasses = searchInFile(entry, tempDir);
+				if (jarClasses != null) {
+					classes.addAll(jarClasses);
+				}
 			}
-			// can be not a service file, but entry classes are also searched by type
-			try (InputStream in = entry.getInputStream()) {
-				return parseServiceFile(in);
-			}
+			return classes;
 		}
-		if (entry.isDirectory()) {
-			return null;
-		}
+		return entry.isDirectory() ? null : searchInFile(entry, tempDir);
+	}
+
+	private static @Nullable List<String> searchInFile(IZipEntry entry, Path tempDir) throws IOException {
 		try (InputStream in = entry.getInputStream()) {
 			if (!containsServiceFileName(in)) {
 				return null;
