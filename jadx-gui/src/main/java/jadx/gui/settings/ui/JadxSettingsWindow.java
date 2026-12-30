@@ -137,6 +137,14 @@ public class JadxSettingsWindow extends JDialog {
 	private void reloadUI() {
 		// project already reloaded with current settings and plugins
 		saveStartHashes();
+		refreshPlugins();
+	}
+
+	/**
+	 * Rebuild UI after changes in loaded plugins.
+	 * Project not reloaded, so changed settings still not applied.
+	 */
+	public void refreshPlugins() {
 		int[] selection = tree.getSelectionRows();
 		closeGroups(false);
 		getContentPane().removeAll();
