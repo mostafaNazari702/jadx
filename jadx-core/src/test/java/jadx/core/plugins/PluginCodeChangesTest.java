@@ -1,6 +1,9 @@
 package jadx.core.plugins;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -9,12 +12,16 @@ import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import jadx.api.JadxArgs;
 import jadx.api.JadxDecompiler;
 import jadx.api.ResourceFile;
 import jadx.api.ResourcesLoader;
+import jadx.api.data.impl.JadxCodeData;
+import jadx.api.impl.SimpleCodeWriter;
 import jadx.api.plugins.CustomResourcesLoader;
 import jadx.api.plugins.JadxPlugin;
 import jadx.api.plugins.JadxPluginContext;
@@ -23,14 +30,19 @@ import jadx.api.plugins.JadxPluginInfoBuilder;
 import jadx.api.plugins.events.JadxEvents;
 import jadx.api.plugins.events.types.ReloadProject;
 import jadx.api.plugins.input.data.impl.EmptyCodeLoader;
+import jadx.api.plugins.loader.JadxPluginLoader;
 import jadx.api.plugins.pass.JadxPassInfo;
 import jadx.api.plugins.pass.impl.SimpleJadxPassInfo;
 import jadx.api.plugins.pass.types.JadxPreparePass;
+import jadx.core.deobf.DeobfAliasProvider;
+import jadx.core.deobf.conditions.JadxRenameConditions;
 import jadx.core.dex.nodes.RootNode;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class PluginCodeChangesTest {
+	private static final Consumer<JadxPluginContext> NO_CHANGES = context -> {
+	};
 
 	@Test
 	public void pluginWithoutCodeChangesNotUsedInHash() {
@@ -52,7 +64,16 @@ public class PluginCodeChangesTest {
 				context -> context.getDecompiler().addCustomPass(new TestPass()),
 				context -> context.getDecompiler().addCustomCodeLoader(EmptyCodeLoader.INSTANCE),
 				context -> context.getDecompiler().addCustomResourcesLoader(new TestResourcesLoader()),
-				context -> context.getArgs().setReplaceConsts(false));
+				context -> context.getArgs().setReplaceConsts(false),
+				context -> context.getArgs().setAliasProvider(new DeobfAliasProvider()),
+				context -> context.getArgs().setRenameCondition(JadxRenameConditions.buildDefault()),
+				context -> context.getArgs().setCodeWriterProvider(SimpleCodeWriter::new),
+				context -> context.getArgs().setCodeIndentStr("\t"),
+				context -> context.getArgs().setCodeData(new JadxCodeData()),
+				context -> context.getArgs().setUserRenamesMappingsPath(Path.of("test.txt")),
+				context -> context.getArgs().getDisabledPasses().add("SimplifyVisitor"),
+				// other plugins can change code
+				context -> context.plugins().getById("code-plugin"));
 	}
 
 	@ParameterizedTest
@@ -74,6 +95,57 @@ public class PluginCodeChangesTest {
 			pluginManager.initResolved(decompiler);
 			assertThat(first.canChangeCode()).isTrue();
 			assertThat(second.canChangeCode()).isFalse();
+		}
+	}
+
+	@Test
+	public void dependentPluginsMarked() {
+		TestPlugin codePlugin = new TestPlugin("z-code", context -> context.addPass(new TestPass()));
+		TestPlugin child = new TestPlugin("m-child", NO_CHANGES);
+		child.info.parentPlugin("z-code");
+		TestPlugin childDependent = new TestPlugin("a-dependent", NO_CHANGES);
+		childDependent.info.dependencyPlugin("m-child");
+		TestPlugin guiPlugin = new TestPlugin("gui", NO_CHANGES);
+		TestPlugin guiDependent = new TestPlugin("a-gui-dependent", NO_CHANGES);
+		guiDependent.info.dependencyPlugin("gui");
+		try (JadxDecompiler decompiler = new JadxDecompiler()) {
+			JadxPluginManager pluginManager = decompiler.getPluginManager();
+			for (TestPlugin plugin : List.of(codePlugin, child, childDependent, guiPlugin, guiDependent)) {
+				pluginManager.register(plugin);
+			}
+			pluginManager.initResolved(decompiler);
+			assertThat(pluginManager.getResolvedPlugins())
+					.filteredOn(PluginRuntime::canChangeCode)
+					.extracting(PluginRuntime::getPluginId)
+					.containsExactly("a-dependent", "m-child", "z-code");
+		}
+	}
+
+	@Test
+	public void changedArgsRememberedOnPassesReload(@TempDir Path tempDir) throws IOException {
+		JadxArgs args = new JadxArgs();
+		args.setInputFile(Files.writeString(tempDir.resolve("test.txt"), "test").toFile());
+		args.setPluginLoader(new JadxPluginLoader() {
+			@Override
+			public List<JadxPlugin> load() {
+				return List.of(
+						new TestPlugin("args-plugin", context -> context.getArgs().setReplaceConsts(false)),
+						new TestPlugin("other", NO_CHANGES));
+			}
+
+			@Override
+			public void close() {
+			}
+		});
+		try (JadxDecompiler decompiler = new JadxDecompiler(args)) {
+			decompiler.load();
+			String hash = codeHash(decompiler);
+			decompiler.reloadPasses();
+			assertThat(decompiler.getPluginManager().getResolvedPlugins())
+					.filteredOn(PluginRuntime::canChangeCode)
+					.extracting(PluginRuntime::getPluginId)
+					.containsExactly("args-plugin");
+			assertThat(codeHash(decompiler)).isEqualTo(hash);
 		}
 	}
 
@@ -140,17 +212,17 @@ public class PluginCodeChangesTest {
 	}
 
 	private static final class TestPlugin implements JadxPlugin {
-		private final String pluginId;
+		private final JadxPluginInfoBuilder info;
 		private final Consumer<JadxPluginContext> init;
 
 		private TestPlugin(String pluginId, Consumer<JadxPluginContext> init) {
-			this.pluginId = pluginId;
+			this.info = JadxPluginInfoBuilder.pluginId(pluginId).name(pluginId).description("test");
 			this.init = init;
 		}
 
 		@Override
 		public JadxPluginInfo getPluginInfo() {
-			return JadxPluginInfoBuilder.pluginId(pluginId).name(pluginId).description("test").build();
+			return info.build();
 		}
 
 		@Override
