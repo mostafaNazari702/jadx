@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -38,6 +39,7 @@ import static jadx.gui.plugins.apiscan.ApiCategory.PROCESS;
 import static jadx.gui.plugins.apiscan.ApiCategory.REFLECTION;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class PluginApiScanTest {
 	private static final String PLUGIN_SERVICE_FILE = "META-INF/services/jadx.api.plugins.JadxPlugin";
@@ -375,6 +377,18 @@ class PluginApiScanTest {
 		checkScanned(buildZip("z.jar", safeJar, "a.jar/evil/EvilPlugin.class", cls, "a.jar/evil/Base.class", base,
 				"a.jar/" + PLUGIN_SERVICE_FILE + "/evil.EvilPlugin.", new byte[0]),
 				"evil.Base (found 2 different classes with this name, only one is shown)");
+	}
+
+	@Test
+	void openZipWithLongFileName() throws Exception {
+		String name = "jadx.api.plugins.JadxPlugin" + ".".repeat(60_000);
+		byte[] empty = new byte[0];
+		Path zip = buildZip("a.jar", empty, name + "a", empty, name + "b", empty, name + "c", empty, name + "d", empty, name + "e", empty);
+		JadxArgs args = new JadxArgs();
+		args.setInputFile(zip.toFile());
+		try (JadxDecompiler jadx = new JadxDecompiler(args)) {
+			assertTimeoutPreemptively(Duration.ofSeconds(5), () -> PluginApiScan.register(jadx));
+		}
 	}
 
 	@Test
