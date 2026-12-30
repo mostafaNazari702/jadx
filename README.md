@@ -1,4 +1,4 @@
-<img src="jadx-gui/src/main/resources/logos/jadx-logo.png" width="64" align="left" alt="JADX logo" />
+<img src="https://raw.githubusercontent.com/mostafaNazari702/jadx/master/jadx-gui/src/main/resources/logos/jadx-logo.png" width="64" align="left" alt="JADX logo" />
 
 # JADX (fork)
 
@@ -15,14 +15,14 @@ This is a fork of [skylot/jadx](https://github.com/skylot/jadx) with its own fix
 > In most cases JADX can't decompile 100% of the code, so expect some errors.
 > See the [troubleshooting guide](https://github.com/skylot/jadx/wiki/Troubleshooting-Q&A#decompilation-issues) for workarounds.
 
-![jadx-gui showing a decompiled class](.github/images/jadx-gui.png)
+![jadx-gui showing a decompiled class](https://raw.githubusercontent.com/mostafaNazari702/jadx/master/.github/images/jadx-gui.png)
 
 ## About this fork
 
 The fork follows the original project, but decides on its own what goes into a release and when:
 
-- **Upstream changes come in one by one.** Version 2.0.0 contains everything in skylot/jadx up to December 27, 2026. Newer changes are reviewed first. The ones left out are listed in the [upstream ledger](.github/upstream-ledger.md) with the reason.
-- **Own fixes and features** come on top, starting with the first release after 2.0.0. The [changelog](CHANGELOG.md) lists the changes in each release, both the fork's own and those from upstream.
+- **Upstream changes come in one by one.** Version 2.0.0 contains everything in skylot/jadx up to December 27, 2026. Newer changes are reviewed first. The ones left out are listed in the [upstream ledger](https://github.com/mostafaNazari702/jadx/blob/master/.github/upstream-ledger.md) with the reason.
+- **Own fixes and features** come on top, starting with the first release after 2.0.0. The [changelog](https://github.com/mostafaNazari702/jadx/blob/master/CHANGELOG.md) lists the changes in each release, both the fork's own and those from upstream.
 - **Own version numbers.** Fork releases start at 2.0.0 and use [semantic versioning](https://semver.org). They can't be compared with the version numbers of the original JADX.
 
 ## Features
@@ -291,8 +291,8 @@ You can use JADX in your own Java projects, see the [library guide](https://gith
 The documentation links on this page lead to the wiki of the original project, because this fork has no wiki of its own.
 
 - **Something doesn't work?** Check the [troubleshooting Q&A](https://github.com/skylot/jadx/wiki/Troubleshooting-Q&A) first.
-- **Bugs and ideas:** [open an issue](https://github.com/mostafaNazari702/jadx/issues/new/choose) in this repository. For decompilation problems, read [how to open an issue](CONTRIBUTING.md#open-issue) first.
-- **Pull requests:** follow the [pull request rules](CONTRIBUTING.md#pull-request-process) and use a title like `fix(gui): short description`.
+- **Bugs and ideas:** [open an issue](https://github.com/mostafaNazari702/jadx/issues/new/choose) in this repository. For decompilation problems, read [how to open an issue](https://github.com/mostafaNazari702/jadx/blob/master/CONTRIBUTING.md#open-issue) first.
+- **Pull requests:** follow the [pull request rules](https://github.com/mostafaNazari702/jadx/blob/master/CONTRIBUTING.md#pull-request-process) and use a title like `fix(gui): short description`.
 
 ## License
 
