@@ -241,7 +241,7 @@ public class GuiPluginsManager {
 		removePluginNodes(plugins);
 		JadxPluginLoader pluginLoader = decompiler.getArgs().getPluginLoader();
 		if (pluginLoader instanceof GuiPluginsLoader) {
-			plugins.forEach(plugin -> ((GuiPluginsLoader) pluginLoader).closeClassLoader(plugin.getPluginInstance()));
+			plugins.forEach(plugin -> ((GuiPluginsLoader) pluginLoader).removePlugin(plugin.getPluginInstance()));
 		}
 		scheduledUnload.remove(pluginId);
 		scheduledLoad.remove(pluginId);
