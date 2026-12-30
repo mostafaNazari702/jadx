@@ -2,6 +2,7 @@ package jadx.gui.plugins;
 
 import java.awt.Component;
 import java.lang.reflect.Field;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,7 +15,9 @@ import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import jadx.api.JadxArgs;
 import jadx.api.JadxDecompiler;
 import jadx.api.gui.plugins.JadxGlobalGuiPlugin;
 import jadx.api.gui.plugins.JadxGuiContextExt;
@@ -133,6 +136,14 @@ public class ProjectPluginUnloadTest {
 	}
 
 	@Test
+	public void keepPluginWhichUsesCodePlugin() {
+		TestPlugin child = new TestPlugin("child");
+		child.info.parentPlugin("base");
+		loadProject(new TestPlugin("base", ProjectPluginUnloadTest::addPass), child);
+		assertNotUnloaded("child", "base", "child");
+	}
+
+	@Test
 	public void keepPluginWithReplacement() {
 		TestPlugin first = new TestPlugin("first");
 		first.info.provides("same");
@@ -177,6 +188,23 @@ public class ProjectPluginUnloadTest {
 		assertThat(projectPlugins()).containsExactly("kept");
 		assertThat(manager.getGlobalPlugins()).isEmpty();
 		assertThat(getMenuItems()).contains("kept action").doesNotContain("global action");
+	}
+
+	@Test
+	public void removedGlobalPluginNotStartedOnPassesReload(@TempDir Path tempDir) throws Exception {
+		assertThat(manager.getGlobalPluginManager().register(new TestGlobalPlugin())).isNotNull();
+		manager.runGlobalInit(manager.getGlobalPlugins());
+		JadxArgs args = decompiler.getArgs();
+		args.setInputFile(Files.writeString(tempDir.resolve("test.txt"), "test").toFile());
+		args.setPluginLoader(new GuiPluginsLoader(manager.getGlobalPlugins(), new TestPluginLoader(new TestPlugin("kept"))));
+		manager.initGuiPluginsContext(decompiler.getPluginManager(), args, false);
+		decompiler.load();
+		assertThat(projectPlugins()).containsExactly("global", "kept");
+		assertThat(manager.unloadFromProject(decompiler, "global")).isTrue();
+
+		manager.resetProjectScope();
+		decompiler.reloadPasses();
+		assertThat(projectPlugins()).containsExactly("kept");
 	}
 
 	@Test
