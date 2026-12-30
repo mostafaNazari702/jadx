@@ -600,6 +600,17 @@ class PluginApiScanTest {
 	}
 
 	@Test
+	void findUnpackedClassWithOtherName() throws Exception {
+		byte[] cls = buildPluginClass(PLUGIN_SRC);
+		byte[] jar = Files.readAllBytes(buildZip(
+				PLUGIN_CLASS_FILE, buildPluginClass(SAFE_PLUGIN_SRC),
+				PLUGIN_SERVICE_FILE, "evil.EvilPlugin".getBytes(StandardCharsets.UTF_8)));
+		// short file name for Windows
+		checkHidden(buildZip("evil-plugin.jar", jar, "META-INF/versions/x/evil/EVILPL~1.CLA", cls),
+				"META-INF/versions/x/evil/EVILPL~1.CLA");
+	}
+
+	@Test
 	void skipModuleInfoFromSeveralJars() throws Exception {
 		byte[] jar = Files.readAllBytes(buildJar(PLUGIN_SRC, true));
 		byte[] firstLib = Files.readAllBytes(buildZip("module-info.class", buildModuleInfo("first")));
