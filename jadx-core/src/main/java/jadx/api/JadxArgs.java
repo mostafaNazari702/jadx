@@ -9,7 +9,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -874,10 +873,14 @@ public class JadxArgs implements Closeable {
 		}
 		return decompiler.getPluginManager().getResolvedPlugins()
 				.stream()
-				.map(PluginRuntime::getPluginContext)
-				.filter(Objects::nonNull)
-				.map(PluginContext::getInputsHash)
+				.filter(PluginRuntime::canChangeCode)
+				.map(JadxArgs::buildPluginHash)
 				.collect(Collectors.joining(":"));
+	}
+
+	private static String buildPluginHash(PluginRuntime plugin) {
+		PluginContext context = plugin.getPluginContext();
+		return plugin.getPluginId() + '=' + (context != null ? context.getInputsHash() : "failed");
 	}
 
 	@Override
