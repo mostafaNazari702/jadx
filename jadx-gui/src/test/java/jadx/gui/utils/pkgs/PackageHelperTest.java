@@ -68,6 +68,34 @@ class PackageHelperTest {
 		assertThat(pkg.getSubPackages()).extracting(JPackage::getName).containsExactly("sub");
 	}
 
+	@Test
+	void excludeUsesNewPackageName() throws IOException {
+		renamePkg("a.b", "com.foo");
+		renameCls("x.Mover", "com.foo.Mover");
+		load("a.b.First", "x.Mover", "x.Other");
+
+		wrapper.getSettings().setExcludedPackages("a.b");
+		assertThat(findPkg(getRoots(false), "com.foo").isEnabled()).isTrue();
+		assertThat(findPkg(getRoots(true), "com.foo").isEnabled()).isTrue();
+
+		wrapper.getSettings().setExcludedPackages("com.foo");
+		assertThat(findPkg(getRoots(false), "com.foo").isEnabled()).isFalse();
+		assertThat(findPkg(getRoots(true), "com.foo").isEnabled()).isFalse();
+	}
+
+	@Test
+	void excludeKeepsOtherSubPackages() throws IOException {
+		renamePkg("a.b", "com.foo");
+		renamePkg("c.d", "com.bar");
+		load("a.b.First", "c.d.Second");
+		wrapper.getSettings().setExcludedPackages("com.foo");
+
+		JPackage com = findPkg(getRoots(false), "com");
+		assertThat(com.isEnabled()).isTrue();
+		assertThat(findPkg(com.getSubPackages(), "foo").isEnabled()).isFalse();
+		assertThat(findPkg(com.getSubPackages(), "bar").isEnabled()).isTrue();
+	}
+
 	private List<JPackage> getRoots(boolean flat) {
 		return new PackageHelper(wrapper, new JNodeCache(wrapper)).getRoots(flat);
 	}
