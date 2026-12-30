@@ -79,6 +79,9 @@ final class HiddenClassSearch {
 	}
 
 	private List<String> process(File pluginFile) throws IOException {
+		if (root.getArgs().isUseDxInput()) {
+			hidden.add("Check is incomplete: disable option 'Use dx/d8 to convert java bytecode' and reload");
+		}
 		if (pluginFile.getName().toLowerCase(Locale.ROOT).endsWith(".zip")) {
 			checkZip(pluginFile);
 		} else {
@@ -216,9 +219,13 @@ final class HiddenClassSearch {
 		String type = new JavaClassReader(0, source, bytes).loadClassData().getType();
 		ClassNode cls = root.resolveRawClass(ArgType.parse(type).getObject());
 		IClassData clsData = cls == null ? null : cls.getClsData();
+		if (clsData == null) {
+			return false;
+		}
 		if (clsData instanceof JavaClassData) {
 			return Arrays.equals(((JavaClassData) clsData).getClsReader().getData(), bytes);
 		}
-		return false;
+		// converted code is loaded from temp files, dex files from plugin have a relative path
+		return root.getArgs().isUseDxInput() && new File(clsData.getInputFileName()).isAbsolute();
 	}
 }
