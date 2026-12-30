@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import jadx.api.plugins.JadxPlugin;
 import jadx.api.plugins.loader.JadxPluginLoader;
 import jadx.core.plugins.PluginRuntime;
+import jadx.plugins.tools.JadxExternalPluginsLoader;
 
 /**
  * Plugins loader for project: already loaded global plugins and plugins from project loader
@@ -46,6 +47,12 @@ public class GuiPluginsLoader implements JadxPluginLoader {
 			}
 		}
 		return list;
+	}
+
+	public void closeClassLoader(JadxPlugin plugin) {
+		if (projectPluginsLoader instanceof JadxExternalPluginsLoader) {
+			((JadxExternalPluginsLoader) projectPluginsLoader).closeClassLoader(plugin);
+		}
 	}
 
 	@Override

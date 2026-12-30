@@ -7,6 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentSkipListMap;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import javax.swing.Action;
 import javax.swing.InputMap;
@@ -74,6 +75,10 @@ public class CommonGuiPluginsContext {
 		removePlugin(globalPlugins.remove(pluginRuntime));
 	}
 
+	public void removeProjectPlugin(PluginRuntime pluginRuntime) {
+		removePlugin(projectPlugins.remove(pluginRuntime));
+	}
+
 	private void removePlugin(@Nullable GuiPluginContext context) {
 		if (context != null) {
 			GuiPluginsRegistry registry = context.getRegistry();
@@ -84,6 +89,15 @@ public class CommonGuiPluginsContext {
 			}
 		}
 		updatePluginEntries();
+	}
+
+	/**
+	 * Input nodes are created only on project load
+	 */
+	public boolean hasTreeInputs(PluginRuntime pluginRuntime) {
+		return Stream.of(globalPlugins, projectPlugins)
+				.map(plugins -> plugins.get(pluginRuntime))
+				.anyMatch(context -> context != null && !context.getRegistry().getTreeInputCategories().isEmpty());
 	}
 
 	JadxDockable addDockable(GuiPluginsRegistry registry, String pluginId, DockableOptions options, Supplier<JComponent> content) {
