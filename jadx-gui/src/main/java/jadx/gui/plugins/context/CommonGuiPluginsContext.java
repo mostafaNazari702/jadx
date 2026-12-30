@@ -1,7 +1,6 @@
 package jadx.gui.plugins.context;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -14,6 +13,7 @@ import javax.swing.InputMap;
 import javax.swing.JComponent;
 import javax.swing.KeyStroke;
 
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -35,11 +35,9 @@ public class CommonGuiPluginsContext {
 
 	private final MainWindow mainWindow;
 
-	private final GuiPluginsRegistry projectScope = new GuiPluginsRegistry();
-
-	// each global plugin has own registry to allow unload
+	// each plugin has own registry to allow unload
 	private final Map<PluginRuntime, GuiPluginContext> globalPlugins = new ConcurrentSkipListMap<>();
-	private final Map<PluginRuntime, GuiPluginContext> projectPlugins = new HashMap<>();
+	private final Map<PluginRuntime, GuiPluginContext> projectPlugins = new ConcurrentSkipListMap<>();
 
 	// key bindings added to main window, changed only in UI thread
 	private final Map<KeyStroke, KeyBindingEntry> appliedKeyBindings = new ConcurrentHashMap<>();
@@ -49,13 +47,12 @@ public class CommonGuiPluginsContext {
 	}
 
 	public GuiPluginContext buildForPlugin(PluginRuntime pluginRuntime, boolean isGlobalPlugin) {
+		GuiPluginContext guiPluginContext = new GuiPluginContext(this, new GuiPluginsRegistry(), pluginRuntime);
 		if (isGlobalPlugin) {
-			GuiPluginContext guiPluginContext = new GuiPluginContext(this, new GuiPluginsRegistry(), pluginRuntime);
 			globalPlugins.put(pluginRuntime, guiPluginContext);
-			return guiPluginContext;
+		} else {
+			projectPlugins.put(pluginRuntime, guiPluginContext);
 		}
-		GuiPluginContext guiPluginContext = new GuiPluginContext(this, projectScope, pluginRuntime);
-		projectPlugins.put(pluginRuntime, guiPluginContext);
 		return guiPluginContext;
 	}
 
@@ -68,13 +65,16 @@ public class CommonGuiPluginsContext {
 	}
 
 	public void resetProjectScope() {
-		projectScope.clear();
+		projectPlugins.values().forEach(context -> context.getRegistry().clear());
 		projectPlugins.clear();
 		updatePluginEntries();
 	}
 
 	public void removeGlobalPlugin(PluginRuntime pluginRuntime) {
-		GuiPluginContext context = globalPlugins.remove(pluginRuntime);
+		removePlugin(globalPlugins.remove(pluginRuntime));
+	}
+
+	private void removePlugin(@Nullable GuiPluginContext context) {
 		if (context != null) {
 			context.getRegistry().clear();
 		}
@@ -203,7 +203,9 @@ public class CommonGuiPluginsContext {
 		for (GuiPluginContext globalPlugin : globalPlugins.values()) {
 			list.addAll(getter.apply(globalPlugin.getRegistry()));
 		}
-		list.addAll(getter.apply(projectScope));
+		for (GuiPluginContext projectPlugin : projectPlugins.values()) {
+			list.addAll(getter.apply(projectPlugin.getRegistry()));
+		}
 		return list;
 	}
 
