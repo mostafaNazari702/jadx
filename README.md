@@ -150,7 +150,6 @@ options:
   --fs-case-sensitive                           - treat filesystem as case sensitive, false by default
   --cfg                                         - save methods control flow graph to dot file
   --raw-cfg                                     - save methods control flow graph (use raw instructions)
-  --call-graph                                  - save app call graph in format: 'dot' or 'json', default: none
   -f, --fallback                                - set '--decompilation-mode' to 'fallback' (deprecated)
   --use-dx                                      - use dx/d8 to convert java bytecode
   --comments-level                              - set code comments level, values: error, warn, info, debug, user-only, none, default: info
@@ -171,6 +170,12 @@ options:
   -h, --help                                    - print this help
 
 Plugin options (-P<name>=<value>):
+  call-graph: Export application call graph to JSON or DOT
+    - call-graph.format                         - save call graph in specified format, values: [none, json, dot], default: none
+    - call-graph.unresolved                     - include unresolved method calls in call graph, values: [yes, no], default: no
+    - call-graph.includePackages                - comma-separated package prefixes to include in call graph, default:
+    - call-graph.excludePackages                - comma-separated package prefixes to exclude from call graph, default:
+    - call-graph.useAlias                       - use deobfuscated/aliased names in call graph export, values: [yes, no], default: no
   dex-input: Load .dex and .apk files
     - dex-input.verify-checksum                 - verify dex file checksum before load, values: [yes, no], default: yes
   java-convert: Convert .class, .jar and .aar files to dex
