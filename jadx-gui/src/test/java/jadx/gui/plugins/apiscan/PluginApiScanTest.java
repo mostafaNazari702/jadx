@@ -568,9 +568,13 @@ class PluginApiScanTest {
 	}
 
 	private byte[] buildModuleInfo() throws Exception {
+		return buildModuleInfo("evil");
+	}
+
+	private byte[] buildModuleInfo(String name) throws Exception {
 		Path src = tempDir.resolve("module/module-info.java");
 		Files.createDirectories(src.getParent());
-		Files.writeString(src, "module evil {}");
+		Files.writeString(src, "module " + name + " {}");
 		assertThat(ToolProvider.getSystemJavaCompiler().run(null, null, null, "-d", src.getParent().toString(), src.toString())).isZero();
 		return Files.readAllBytes(src.resolveSibling("module-info.class"));
 	}
@@ -585,6 +589,14 @@ class PluginApiScanTest {
 
 		byte[] jarWithDex = Files.readAllBytes(buildZip(PLUGIN_CLASS_FILE, cls, PLUGIN_SERVICE_FILE, serviceFile, "classes.dex", dex));
 		checkHidden(Files.write(tempDir.resolve("evil-plugin.jar"), jarWithDex), "evil-plugin.jar: " + PLUGIN_CLASS_FILE);
+	}
+
+	@Test
+	void skipModuleInfoFromSeveralJars() throws Exception {
+		byte[] jar = Files.readAllBytes(buildJar(PLUGIN_SRC, true));
+		byte[] firstLib = Files.readAllBytes(buildZip("module-info.class", buildModuleInfo("first")));
+		byte[] secondLib = Files.readAllBytes(buildZip("module-info.class", buildModuleInfo("second")));
+		checkHidden(buildZip("evil-plugin.jar", jar, "first.jar", firstLib, "second.jar", secondLib));
 	}
 
 	@Test
