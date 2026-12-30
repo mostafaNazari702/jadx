@@ -517,6 +517,15 @@ class PluginApiScanTest {
 				"META-INF/versions/9/module-info.class", buildModuleInfo(),
 				PLUGIN_SERVICE_FILE, "evil.EvilPlugin".getBytes(StandardCharsets.UTF_8)));
 		checkHidden(buildZip("evil-plugin.jar", jar), "evil-plugin.jar: META-INF/versions/9/evil/module-info.class");
+
+		// module flag is ignored in classes for old java versions
+		byte[] oldClass = buildModuleInfo();
+		oldClass[7] = 52;
+		byte[] jarWithOldClass = Files.readAllBytes(buildZip(
+				PLUGIN_CLASS_FILE, buildPluginClass(SAFE_PLUGIN_SRC),
+				"META-INF/versions/9/module-info.class", oldClass,
+				PLUGIN_SERVICE_FILE, "evil.EvilPlugin".getBytes(StandardCharsets.UTF_8)));
+		checkHidden(buildZip("evil-plugin.jar", jarWithOldClass), "evil-plugin.jar: META-INF/versions/9/module-info.class");
 	}
 
 	@Test
