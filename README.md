@@ -1,23 +1,19 @@
-<img src="https://raw.githubusercontent.com/skylot/jadx/master/jadx-gui/src/main/resources/logos/jadx-logo.png" width="64" align="left" alt="jadx logo" />
+<img src="jadx-gui/src/main/resources/logos/jadx-logo.png" width="64" align="left" alt="JADX logo" />
 
-## JADX
+# JADX (fork)
 
-![Build status](https://img.shields.io/github/actions/workflow/status/skylot/jadx/build-artifacts.yml)
-![GitHub contributors](https://img.shields.io/github/contributors/skylot/jadx)
-![GitHub all releases](https://img.shields.io/github/downloads/skylot/jadx/total)
-![GitHub downloads (latest release)](https://img.shields.io/github/downloads/skylot/jadx/latest/total)
-![Latest release](https://img.shields.io/github/release/skylot/jadx.svg)
-[![Maven Central](https://img.shields.io/maven-central/v/io.github.skylot/jadx-core)](https://central.sonatype.com/namespace/io.github.skylot)
+[![Build status](https://img.shields.io/github/actions/workflow/status/mostafaNazari702/jadx/build-test.yml?branch=master)](https://github.com/mostafaNazari702/jadx/actions/workflows/build-test.yml?query=branch%3Amaster)
+[![Latest release](https://img.shields.io/github/v/release/mostafaNazari702/jadx?display_name=release)](https://github.com/mostafaNazari702/jadx/releases/latest)
 ![Java 11+](https://img.shields.io/badge/Java-11%2B-blue)
-[![License](https://img.shields.io/github/license/skylot/jadx)](https://www.apache.org/licenses/LICENSE-2.0.html)
+[![License](https://img.shields.io/github/license/mostafaNazari702/jadx)](LICENSE)
 
-**jadx** - Dex to Java decompiler
+**JADX** is a Dex to Java decompiler. Its command-line and GUI tools produce Java source code from Android Dex and APK files.
 
-Command-line and GUI tools for producing Java source code from Android Dex and APK files
+This is a fork of [skylot/jadx](https://github.com/skylot/jadx) with its own fixes, features and [releases](#download).
 
 > [!WARNING]
-> Please note that in most cases **jadx** can't decompile 100% of the code, so errors will occur.<br />
-> Check the [Troubleshooting guide](https://github.com/skylot/jadx/wiki/Troubleshooting-Q&A#decompilation-issues) for workarounds.
+> In most cases JADX can't decompile 100% of the code, so expect some errors.
+> See the [troubleshooting guide](https://github.com/skylot/jadx/wiki/Troubleshooting-Q&A#decompilation-issues) for workarounds.
 
 **Main features:**
 - decompile Dalvik bytecode to Java code from APK, dex, aab, apks, apkm, xapk and zip files
