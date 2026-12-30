@@ -357,6 +357,30 @@ class PluginApiScanTest {
 	}
 
 	@Test
+	void findEntryClassByPathWithReplacedSuperType() throws Exception {
+		byte[] cls = buildClass(TYPED_PLUGIN_SRC, "EvilPlugin");
+		byte[] base = Files.readAllBytes(tempDir.resolve("classes/evil/Base.class"));
+		byte[] safeBase = buildClass(Arrays.asList("package evil;", "abstract class Base {}",
+				"class Pass implements jadx.api.plugins.JadxPlugin {}"), "Base");
+		byte[] pass = Files.readAllBytes(tempDir.resolve("classes/evil/Pass.class"));
+		byte[] safeJar = Files.readAllBytes(buildZip("evil/Base.class", safeBase, "evil/Pass.class", pass));
+		checkScanned(buildZip("z.jar", safeJar, "a.jar/evil/EvilPlugin.class", cls, "a.jar/evil/Base.class", base,
+				"a.jar/" + PLUGIN_SERVICE_FILE + "/evil.EvilPlugin.", new byte[0]));
+	}
+
+	@Test
+	void scanPluginWithDamagedZipInServiceFile() throws Exception {
+		byte[] zip = Files.readAllBytes(buildZip(PLUGIN_SERVICE_FILE, new byte[1000]));
+		ByteBuffer buf = ByteBuffer.wrap(zip).order(ByteOrder.LITTLE_ENDIAN);
+		buf.putInt(buf.getInt(buf.capacity() - 6) + 20, 1); // cut compressed data
+		ByteArrayOutputStream serviceFile = new ByteArrayOutputStream();
+		serviceFile.write("evil.EvilPlugin #".getBytes(StandardCharsets.UTF_8));
+		serviceFile.write(zip);
+		checkScanned(buildZip("a.jar/evil/EvilPlugin.class", buildClass(PLUGIN_SRC, "EvilPlugin"),
+				"a.jar/" + PLUGIN_SERVICE_FILE, serviceFile.toByteArray()));
+	}
+
+	@Test
 	void findInheritedEntryMethod() throws Exception {
 		List<String> src = Arrays.asList(
 				"package evil;",
