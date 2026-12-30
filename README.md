@@ -25,22 +25,22 @@ The fork follows the original project, but decides on its own what goes into a r
 - **Own fixes and features** are listed in the [changelog](CHANGELOG.md).
 - **Own version numbers.** Fork releases start at 2.0.0 and use [semantic versioning](https://semver.org). They can't be compared with the version numbers of the original JADX.
 
-**Main features:**
-- decompile Dalvik bytecode to Java code from APK, dex, aab, apks, apkm, xapk and zip files
-- also decompile Java bytecode (jar, class, aar) and smali files
-- decode `AndroidManifest.xml` and other resources from `resources.arsc`
-- deobfuscator included
+## Features
 
-**jadx-gui features:**
-- view decompiled code with syntax highlighting
-- jump to declaration
-- find usage
-- full-text search
-- smali debugger, see the [wiki page](https://github.com/skylot/jadx/wiki/Smali-debugger) for setup and usage
+- Decompile Dalvik bytecode to Java from APK, DEX, AAB, APKS, APKM, XAPK and ZIP files
+- Decompile Java bytecode (JAR, CLASS, AAR) and smali files
+- Decode `AndroidManifest.xml` and other resources from `resources.arsc`
+- Rename obfuscated classes, methods and fields with the built-in deobfuscator
+- Export the result as a Gradle project
 
-Key bindings for jadx-gui can be found [here](https://github.com/skylot/jadx/wiki/JADX-GUI-Key-bindings)
+The GUI also lets you:
 
-See these features in action here: [jadx-gui features overview](https://github.com/skylot/jadx/wiki/jadx-gui-features-overview)
+- View decompiled code with syntax highlighting
+- Jump to declarations and find usages
+- Search the full text of the code
+- Debug smali code ([setup guide](https://github.com/skylot/jadx/wiki/Smali-debugger))
+
+For more, see the [GUI features overview](https://github.com/skylot/jadx/wiki/jadx-gui-features-overview) and the [key bindings](https://github.com/skylot/jadx/wiki/JADX-GUI-Key-bindings).
 
 ### Download
 - release
