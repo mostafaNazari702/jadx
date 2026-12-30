@@ -307,6 +307,13 @@ class PluginApiScanTest {
 		byte[] jar = Files.readAllBytes(buildJar(TYPED_PLUGIN_SRC, true));
 		checkScanned(buildZip("jadx.api.plugins.JadxPlugin.jar", jar));
 		checkScanned(buildZip("a.jar", new byte[0], "jadx.api.plugins.JadxPlugin/b.jar", jar));
+
+		// class from jadx always used instead of a class with same name from plugin
+		byte[] jarWithApiClass = Files.readAllBytes(buildZip(
+				"evil/EvilPlugin.class", Files.readAllBytes(tempDir.resolve("classes/evil/EvilPlugin.class")),
+				"evil/Base.class", Files.readAllBytes(tempDir.resolve("classes/evil/Base.class")),
+				"jadx/api/plugins/JadxPlugin.class", Files.readAllBytes(tempDir.resolve("api-classes/jadx/api/plugins/JadxPlugin.class"))));
+		checkScanned(buildZip("jadx.api.plugins.JadxPlugin.jar", jarWithApiClass));
 	}
 
 	@Test
@@ -442,7 +449,9 @@ class PluginApiScanTest {
 		Path apiFile = tempDir.resolve("api/jadx/api/plugins/JadxPlugin.java");
 		Files.createDirectories(apiFile.getParent());
 		Files.writeString(apiFile, "package jadx.api.plugins; public interface JadxPlugin {}");
-		int compileResult = compiler.run(null, null, null, "-implicit:none", "-sourcepath", tempDir.resolve("api").toString(),
+		Path apiClassesDir = Files.createDirectories(tempDir.resolve("api-classes"));
+		assertThat(compiler.run(null, null, null, "-d", apiClassesDir.toString(), apiFile.toString())).isZero();
+		int compileResult = compiler.run(null, null, null, "-cp", apiClassesDir.toString(),
 				"-d", classesDir.toString(), srcFile.toString());
 		assertThat(compileResult).isZero();
 
