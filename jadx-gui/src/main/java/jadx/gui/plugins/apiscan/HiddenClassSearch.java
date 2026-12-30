@@ -47,6 +47,7 @@ final class HiddenClassSearch {
 	private static final byte[] ZIP_END_SIGN = { 'P', 'K', 5, 6 };
 	private static final long MAX_CLASSES_SIZE = 512 * 1024 * 1024;
 	private static final int MAX_TEXT_SIZE = 1024 * 1024;
+	private static final int ACC_MODULE = 0x8000;
 
 	private static final Pattern LINE_CONTINUE = Pattern.compile("(?:\\r\\n|\\r|\\n) ");
 	private static final Pattern CLASS_PATH_ATTR =
@@ -118,7 +119,16 @@ final class HiddenClassSearch {
 	private void checkZip(File zipFile) throws IOException {
 		try (ZipContent zip = zipReader.open(zipFile)) {
 			for (IZipEntry entry : zip.getEntries()) {
-				if (!entry.isDirectory() && isZip(entry)) {
+				if (entry.isDirectory()) {
+					continue;
+				}
+				// file name can be changed by file system on unpack
+				if (entry.getName().toLowerCase(Locale.ROOT).contains(".class")) {
+					try (InputStream in = entry.getInputStream()) {
+						checkClass(in, entry.getName());
+					}
+				}
+				if (isZip(entry)) {
 					checkZipEntry(entry);
 				}
 			}
@@ -154,11 +164,10 @@ final class HiddenClassSearch {
 					checkReferences(jar, entry, jarName);
 					continue;
 				}
-				if (!name.endsWith(".class") || name.endsWith("module-info.class")) {
-					continue;
-				}
-				if (!isShown(jar, entry)) {
-					hidden.add(jarName + ": " + name);
+				if (name.endsWith(".class")) {
+					try (InputStream in = jar.getInputStream(entry)) {
+						checkClass(in, jarName + ": " + name);
+					}
 				}
 			}
 		}
@@ -193,16 +202,29 @@ final class HiddenClassSearch {
 		}
 	}
 
-	private boolean isShown(ZipFile jar, ZipEntry entry) {
-		try (InputStream in = jar.getInputStream(entry)) {
+	private void checkClass(InputStream in, String source) {
+		try {
 			byte[] bytes = in.readNBytes((int) (MAX_CLASSES_SIZE - classesSize));
 			classesSize += bytes.length;
 			String clsName = loadedClasses.get(hash(bytes));
-			return clsName != null && root.resolveRawClass(clsName) != null;
+			if (clsName != null && root.resolveRawClass(clsName) != null) {
+				return;
+			}
+			if (isModuleInfo(bytes, source)) {
+				return;
+			}
 		} catch (Exception e) {
-			LOG.warn("Failed to read class: {}", entry.getName(), e);
-			return false;
+			LOG.warn("Failed to read class: {}", source, e);
 		}
+		hidden.add(source);
+	}
+
+	/**
+	 * Module info doesn't contain code, java refuse to load it as a class
+	 */
+	private static boolean isModuleInfo(byte[] bytes, String source) {
+		return source.endsWith("module-info.class")
+				&& (new JavaClassReader(0, source, bytes).loadClassData().getAccessFlags() & ACC_MODULE) != 0;
 	}
 
 	private ByteBuffer hash(byte[] bytes) {
