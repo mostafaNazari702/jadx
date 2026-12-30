@@ -600,6 +600,15 @@ class PluginApiScanTest {
 	}
 
 	@Test
+	void findTooBigClass() throws Exception {
+		byte[] jar = Files.readAllBytes(buildZip(
+				PLUGIN_CLASS_FILE, buildPluginClass(PLUGIN_SRC),
+				PLUGIN_SERVICE_FILE, "evil.EvilPlugin".getBytes(StandardCharsets.UTF_8),
+				"evil/Big.class", new byte[40 * 1024 * 1024]));
+		checkHidden(buildZip("evil-plugin.jar", jar), "evil-plugin.jar: evil/Big.class");
+	}
+
+	@Test
 	void showIncompleteCheckForConvertedCode() throws Exception {
 		String warning = "Check is incomplete: disable option 'Use dx/d8 to convert java bytecode' and reload";
 		Path jar = buildJar(PLUGIN_SRC, true);
