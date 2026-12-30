@@ -514,6 +514,7 @@ public class MainWindow extends JFrame implements IMainWindow {
 		}
 		UiUtils.bgRun(() -> {
 			closeAll();
+			guiPluginsManager.runScheduledGlobalChanges();
 			updateProject(new JadxProject(this));
 		});
 	}
@@ -625,6 +626,7 @@ public class MainWindow extends JFrame implements IMainWindow {
 		saveAll();
 		UiUtils.bgRun(() -> {
 			closeAll();
+			guiPluginsManager.runScheduledGlobalChanges();
 			if (paths.size() == 1 && openSingleFile(paths.get(0), onFinish)) {
 				return;
 			}
