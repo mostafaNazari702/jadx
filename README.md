@@ -65,6 +65,7 @@ The packages for Arch Linux, Homebrew and Flathub contain the original JADX, not
 
 > [!NOTE]
 > The update check and the crash window in jadx-gui still point to the original JADX.
+> Don't install updates offered there, they are for the original and not for this fork.
 > To hear about new versions of this fork, watch this repository for releases.
 > If JADX crashes, please [open the issue here](https://github.com/mostafaNazari702/jadx/issues/new/choose).
 
