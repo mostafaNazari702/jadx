@@ -134,10 +134,12 @@ final class HiddenClassSearch {
 			}
 			for (ZipEntry entry : Collections.list(jar.entries())) {
 				String name = entry.getName();
+				// java also accept names with slash at the end
+				String fileName = name.endsWith("/") ? name.substring(0, name.length() - 1) : name;
 				try {
-					if (name.equalsIgnoreCase("META-INF/MANIFEST.MF") || name.equalsIgnoreCase("META-INF/INDEX.LIST")) {
+					if (fileName.equalsIgnoreCase("META-INF/MANIFEST.MF") || fileName.equalsIgnoreCase("META-INF/INDEX.LIST")) {
 						checkReferences(jar, entry, jarName);
-					} else if (name.endsWith(".class")) {
+					} else if (fileName.endsWith(".class")) {
 						try (InputStream in = jar.getInputStream(entry)) {
 							checkClass(in, jarName + ": " + name);
 						}
