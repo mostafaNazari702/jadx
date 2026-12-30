@@ -49,10 +49,12 @@ public class PluginRuntime implements Comparable<PluginRuntime> {
 	}
 
 	public void unload() {
-		if (pluginContext != null) {
+		PluginContext context = pluginContext;
+		if (context != null) {
 			try {
 				classLoaderWrap(plugin::unload);
 			} finally {
+				context.removeListeners();
 				pluginContext = null;
 			}
 		}
