@@ -286,14 +286,14 @@ The scripts to run JADX are in `build/jadx/bin`. The same files are packed into 
 
 You can use JADX in your own Java projects, see the [library guide](https://github.com/skylot/jadx/wiki/Use-jadx-as-a-library). The artifacts on [Maven Central](https://central.sonatype.com/namespace/io.github.skylot) come from the original JADX and don't contain the changes of this fork.
 
-### Troubleshooting
-Please check the wiki page [Troubleshooting Q&A](https://github.com/skylot/jadx/wiki/Troubleshooting-Q&A)
+## Help and contributing
 
-### Contributing
-To support this project, you can:
-- Post thoughts about new features/optimizations that are important to you
-- Submit decompilation issues (please read [how to open an issue](CONTRIBUTING.md#Open-Issue) first)
-- Open pull requests (please follow the [pull request rules](CONTRIBUTING.md#Pull-Request-Process))
+The documentation links on this page lead to the wiki of the original project, because this fork has no wiki of its own.
 
----------------------------------------
-*Licensed under the Apache 2.0 License*
+- **Something doesn't work?** Check the [troubleshooting Q&A](https://github.com/skylot/jadx/wiki/Troubleshooting-Q&A) first.
+- **Bugs and ideas:** [open an issue](https://github.com/mostafaNazari702/jadx/issues/new/choose) in this repository. For decompilation problems, read [how to open an issue](CONTRIBUTING.md#open-issue) first.
+- **Pull requests:** follow the [pull request rules](CONTRIBUTING.md#pull-request-process) and use a title like `fix(gui): short description`.
+
+## License
+
+JADX was created by [skylot](https://github.com/skylot) and its [contributors](https://github.com/skylot/jadx/graphs/contributors). The original project and this fork are licensed under the [Apache License 2.0](LICENSE). Notices for third-party code are in the [NOTICE](NOTICE) file.
