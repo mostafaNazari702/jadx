@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -70,6 +71,19 @@ class PluginApiScanTest {
 			"		return a * 2;",
 			"	}",
 			"}");
+
+	/**
+	 * Dex file with empty class 'evil.EvilPlugin'
+	 */
+	private static final String SAFE_PLUGIN_DEX = ""
+			+ "ZGV4CjAzOADkXWAKUdaJFfSWMS7GboSNtV4baStYUYwsAgAAcAAAAHhWNBIAAAAAAAAAALABAAAFAAAAcAAAAAMAAACEAAAAAQAA"
+			+ "AJAAAAAAAAAAAAAAAAIAAACcAAAAAQAAAKwAAABgAQAAzAAAAOQAAADsAAAA/wAAABMBAAAWAQAAAQAAAAIAAAADAAAAAwAAAAIA"
+			+ "AAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAABAAAAAQAAAAAAAAD/////AAAAAKUBAAAAAAAAAQABAAEAAAAAAAAABAAAAHAQAQAA"
+			+ "AA4ABjxpbml0PgARTGV2aWwvRXZpbFBsdWdpbjsAEkxqYXZhL2xhbmcvT2JqZWN0OwABVgCMAX5+RDh7ImJhY2tlbmQiOiJkZXgi"
+			+ "LCJjb21waWxhdGlvbi1tb2RlIjoicmVsZWFzZSIsImhhcy1jaGVja3N1bXMiOmZhbHNlLCJtaW4tYXBpIjoyNiwibWluLWFwaS1t"
+			+ "YWpvciI6MjYsIm1pbi1hcGktbWlub3IiOjAsInZlcnNpb24iOiI5LjYuMyJ9AAAAAQAAgYAEzAEACgAAAAAAAAABAAAAAAAAAAEA"
+			+ "AAAFAAAAcAAAAAIAAAADAAAAhAAAAAMAAAABAAAAkAAAAAUAAAACAAAAnAAAAAYAAAABAAAArAAAAAEgAAABAAAAzAAAAAIgAAAF"
+			+ "AAAA5AAAAAAgAAABAAAApQEAAAAQAAABAAAAsAEAAA==";
 
 	/**
 	 * Plugin can be found by implemented interface, class name from service file not needed
@@ -559,6 +573,18 @@ class PluginApiScanTest {
 		Files.writeString(src, "module evil {}");
 		assertThat(ToolProvider.getSystemJavaCompiler().run(null, null, null, "-d", src.getParent().toString(), src.toString())).isZero();
 		return Files.readAllBytes(src.resolveSibling("module-info.class"));
+	}
+
+	@Test
+	void findClassReplacedByDex() throws Exception {
+		byte[] cls = buildPluginClass(PLUGIN_SRC);
+		byte[] dex = Base64.getDecoder().decode(SAFE_PLUGIN_DEX);
+		byte[] serviceFile = "evil.EvilPlugin".getBytes(StandardCharsets.UTF_8);
+		byte[] jar = Files.readAllBytes(buildZip(PLUGIN_CLASS_FILE, cls, PLUGIN_SERVICE_FILE, serviceFile));
+		checkHidden(buildZip("evil-plugin.jar", jar, "classes.dex", dex), "evil-plugin.jar: " + PLUGIN_CLASS_FILE);
+
+		byte[] jarWithDex = Files.readAllBytes(buildZip(PLUGIN_CLASS_FILE, cls, PLUGIN_SERVICE_FILE, serviceFile, "classes.dex", dex));
+		checkHidden(Files.write(tempDir.resolve("evil-plugin.jar"), jarWithDex), "evil-plugin.jar: " + PLUGIN_CLASS_FILE);
 	}
 
 	@Test
