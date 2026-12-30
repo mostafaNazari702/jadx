@@ -53,6 +53,7 @@ public class PluginApiScan implements JadxPlugin {
 	private static final String PLUGIN_SERVICE_FILE = "META-INF/services/jadx.api.plugins.JadxPlugin";
 	private static final String PLUGIN_SERVICE_NAME = "jadx.api.plugins.jadxplugin"; // in lower case
 	private static final Pattern NOT_PRINTABLE_ASCII = Pattern.compile("[^!-~]");
+	private static final Pattern FILE_NAME_END = Pattern.compile("[. ]+$"); // removed by Windows
 	private static final Pattern CURRENT_DIR = Pattern.compile("(?:[a-z]:)?[.\\\\]*");
 
 	private final List<String> entryClasses;
@@ -159,15 +160,24 @@ public class PluginApiScan implements JadxPlugin {
 
 	private static @Nullable List<String> searchInZipEntry(IZipEntry entry, Path tempDir) throws IOException {
 		if (toLooseName(entry.getName()).contains(PLUGIN_SERVICE_NAME)) {
-			// can be not a service file, so also try to read it as a jar
+			// can be a service file, directory with class names or a jar: collect names from all variants
 			List<String> classes = new ArrayList<>();
+			for (String name : entry.getName().split("[/\\\\]")) {
+				classes.add(FILE_NAME_END.matcher(name).replaceFirst(""));
+			}
 			if (!entry.isDirectory()) {
 				try (InputStream in = entry.getInputStream()) {
 					classes.addAll(parseServiceFile(in));
+				} catch (Exception e) {
+					LOG.warn("Failed to read plugin service file: {}", entry.getName(), e);
 				}
-				List<String> jarClasses = searchInFile(entry, tempDir);
-				if (jarClasses != null) {
-					classes.addAll(jarClasses);
+				try {
+					List<String> jarClasses = searchInFile(entry, tempDir);
+					if (jarClasses != null) {
+						classes.addAll(jarClasses);
+					}
+				} catch (Exception e) {
+					LOG.debug("Not a plugin jar: {}", entry.getName(), e);
 				}
 			}
 			return classes;
