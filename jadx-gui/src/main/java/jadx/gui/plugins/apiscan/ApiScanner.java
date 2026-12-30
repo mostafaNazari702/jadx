@@ -11,7 +11,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 import org.jetbrains.annotations.Nullable;
@@ -81,8 +80,6 @@ public final class ApiScanner {
 			rule(EXIT, "java.lang.System", "exit"),
 			rule(EXIT, "java.lang.Runtime", "exit", "halt"));
 
-	private static final List<String> JADX_PACKAGES = Arrays.asList("jadx.api.", "jadx.core.", "jadx.gui.");
-
 	private static final Map<String, List<ApiRule>> RULES_MAP = RULES.stream().collect(Collectors.groupingBy(rule -> rule.cls));
 
 	private final RootNode root;
@@ -118,13 +115,17 @@ public final class ApiScanner {
 		for (String clsName : entryClasses) {
 			ClassNode cls = root.resolveRawClass(clsName);
 			if (cls != null) {
-				addClass(cls, reachable, queue);
+				addEntryClass(cls, reachable, queue);
 			}
 		}
 		for (ClassNode cls : root.getClasses()) {
 			if (isCalledByJadx(cls)) {
-				addClass(cls, reachable, queue);
+				addEntryClass(cls, reachable, queue);
 			}
+		}
+		if (reachable.isEmpty()) {
+			LOG.warn("Plugin entry classes not found, any code can be reachable");
+			root.getClasses().forEach(cls -> addClass(cls, reachable, queue));
 		}
 		while (!queue.isEmpty()) {
 			for (MethodNode used : queue.poll().getUsed()) {
@@ -143,13 +144,22 @@ public final class ApiScanner {
 	 * Ignore same types added into plugin: classes from jadx are always used instead.
 	 */
 	private boolean isCalledByJadx(ClassNode cls) {
-		AtomicBoolean found = new AtomicBoolean(false);
-		cls.visitSuperTypes((type, superType) -> {
-			if (superType.isObject() && JADX_PACKAGES.stream().anyMatch(superType.getObject()::startsWith)) {
-				found.set(true);
+		return getSuperTypes(cls).stream().anyMatch(type -> type.startsWith("jadx."));
+	}
+
+	private void addEntryClass(ClassNode cls, Set<MethodNode> reachable, Deque<MethodNode> queue) {
+		addClass(cls, reachable, queue);
+		// inherited methods also can be called
+		for (String superType : getSuperTypes(cls)) {
+			ClassNode superCls = root.resolveRawClass(superType);
+			if (superCls != null) {
+				addClass(superCls, reachable, queue);
 			}
-		});
-		return found.get();
+		}
+	}
+
+	private Set<String> getSuperTypes(ClassNode cls) {
+		return root.getClsp().getSuperTypes(cls.getRawName());
 	}
 
 	private static void addClass(ClassNode cls, Set<MethodNode> reachable, Deque<MethodNode> queue) {
