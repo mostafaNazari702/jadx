@@ -15,6 +15,8 @@ This is a fork of [skylot/jadx](https://github.com/skylot/jadx) with its own fix
 > In most cases JADX can't decompile 100% of the code, so expect some errors.
 > See the [troubleshooting guide](https://github.com/skylot/jadx/wiki/Troubleshooting-Q&A#decompilation-issues) for workarounds.
 
+![jadx-gui showing a decompiled class](.github/images/jadx-gui.png)
+
 **Main features:**
 - decompile Dalvik bytecode to Java code from APK, dex, aab, apks, apkm, xapk and zip files
 - also decompile Java bytecode (jar, class, aar) and smali files
@@ -31,8 +33,6 @@ This is a fork of [skylot/jadx](https://github.com/skylot/jadx) with its own fix
 Key bindings for jadx-gui can be found [here](https://github.com/skylot/jadx/wiki/JADX-GUI-Key-bindings)
 
 See these features in action here: [jadx-gui features overview](https://github.com/skylot/jadx/wiki/jadx-gui-features-overview)
-
-<img src="https://user-images.githubusercontent.com/118523/142730720-839f017e-38db-423e-b53f-39f5f0a0316f.png" width="700" alt="jadx-gui screenshot"/>
 
 ### Download
 - release
