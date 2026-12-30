@@ -21,8 +21,8 @@ This is a fork of [skylot/jadx](https://github.com/skylot/jadx) with its own fix
 
 The fork follows the original project, but decides on its own what goes into a release and when:
 
-- **Upstream changes come in one by one.** Everything in skylot/jadx up to December 27, 2026 is included. Newer changes are reviewed first. The ones left out are listed in the [upstream ledger](.github/upstream-ledger.md) with the reason.
-- **Own fixes and features** are listed in the [changelog](CHANGELOG.md).
+- **Upstream changes come in one by one.** Version 2.0.0 contains everything in skylot/jadx up to December 27, 2026. Newer changes are reviewed first. The ones left out are listed in the [upstream ledger](.github/upstream-ledger.md) with the reason.
+- **Own fixes and features** come on top, starting with the first release after 2.0.0. The [changelog](CHANGELOG.md) lists the changes in each release, both the fork's own and those from upstream.
 - **Own version numbers.** Fork releases start at 2.0.0 and use [semantic versioning](https://semver.org). They can't be compared with the version numbers of the original JADX.
 
 ## Features
