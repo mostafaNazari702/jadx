@@ -8,15 +8,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
@@ -29,12 +25,13 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import jadx.api.plugins.input.data.IClassData;
 import jadx.core.dex.instructions.args.ArgType;
+import jadx.core.dex.nodes.ClassNode;
 import jadx.core.dex.nodes.RootNode;
-import jadx.core.utils.exceptions.JadxRuntimeException;
 import jadx.core.utils.files.FileUtils;
 import jadx.plugins.input.java.JavaClassReader;
-import jadx.plugins.input.java.JavaInputLoader;
+import jadx.plugins.input.java.data.JavaClassData;
 import jadx.zip.IZipEntry;
 import jadx.zip.ZipContent;
 import jadx.zip.ZipReader;
@@ -62,9 +59,7 @@ final class HiddenClassSearch {
 	private final RootNode root;
 	private final ZipReader zipReader;
 	private final Path tempDir;
-	private final MessageDigest digest;
 
-	private final Map<ByteBuffer, String> loadedClasses = new HashMap<>();
 	private final Set<String> hidden = new TreeSet<>();
 	private long classesSize;
 
@@ -81,41 +76,15 @@ final class HiddenClassSearch {
 		this.root = root;
 		this.zipReader = zipReader;
 		this.tempDir = Files.createDirectories(root.getArgs().getFilesGetter().getTempDir());
-		try {
-			this.digest = MessageDigest.getInstance("SHA-256");
-		} catch (NoSuchAlgorithmException e) {
-			throw new JadxRuntimeException("Digest not found", e);
-		}
 	}
 
 	private List<String> process(File pluginFile) throws IOException {
-		collectLoadedClasses(pluginFile);
 		if (pluginFile.getName().toLowerCase(Locale.ROOT).endsWith(".zip")) {
 			checkZip(pluginFile);
 		} else {
 			checkJar(pluginFile, pluginFile.getName());
 		}
 		return new ArrayList<>(hidden);
-	}
-
-	private void collectLoadedClasses(File pluginFile) {
-		Map<String, Set<ByteBuffer>> versions = new HashMap<>();
-		JavaInputLoader loader = new JavaInputLoader(zipReader, tempDir);
-		for (JavaClassReader reader : loader.collectFiles(Collections.singletonList(pluginFile.toPath()))) {
-			try {
-				String clsName = ArgType.parse(reader.loadClassData().getType()).getObject();
-				ByteBuffer hash = hash(reader.getData());
-				loadedClasses.put(hash, clsName);
-				versions.computeIfAbsent(clsName, k -> new HashSet<>()).add(hash);
-			} catch (Exception e) {
-				LOG.warn("Failed to parse class: {}", reader, e);
-			}
-		}
-		versions.forEach((clsName, hashes) -> {
-			if (hashes.size() > 1) {
-				hidden.add(clsName + " (found " + hashes.size() + " different classes with this name, only one is shown)");
-			}
-		});
 	}
 
 	private void checkZip(File zipFile) throws IOException {
@@ -221,11 +190,7 @@ final class HiddenClassSearch {
 		try {
 			byte[] bytes = in.readNBytes((int) (MAX_CLASSES_SIZE - classesSize));
 			classesSize += bytes.length;
-			String clsName = loadedClasses.get(hash(bytes));
-			if (clsName != null && root.resolveRawClass(clsName) != null) {
-				return;
-			}
-			if (isModuleInfo(bytes, source)) {
+			if (isShown(bytes, source) || isModuleInfo(bytes, source)) {
 				return;
 			}
 		} catch (Exception e) {
@@ -244,7 +209,16 @@ final class HiddenClassSearch {
 				&& (new JavaClassReader(0, source, bytes).loadClassData().getAccessFlags() & ACC_MODULE) != 0;
 	}
 
-	private ByteBuffer hash(byte[] bytes) {
-		return ByteBuffer.wrap(digest.digest(bytes));
+	/**
+	 * Compare with really shown class: jadx can prefer other class with the same name
+	 */
+	private boolean isShown(byte[] bytes, String source) {
+		String type = new JavaClassReader(0, source, bytes).loadClassData().getType();
+		ClassNode cls = root.resolveRawClass(ArgType.parse(type).getObject());
+		IClassData clsData = cls == null ? null : cls.getClsData();
+		if (clsData instanceof JavaClassData) {
+			return Arrays.equals(((JavaClassData) clsData).getClsReader().getData(), bytes);
+		}
+		return false;
 	}
 }

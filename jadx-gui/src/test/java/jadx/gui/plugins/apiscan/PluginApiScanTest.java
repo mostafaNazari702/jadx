@@ -377,7 +377,7 @@ class PluginApiScanTest {
 		byte[] pass = Files.readAllBytes(tempDir.resolve("classes/evil/Pass.class"));
 		byte[] safeJar = Files.readAllBytes(buildZip("evil/Base.class", base, "evil/Pass.class", pass));
 		checkScanned(buildZip("z.jar", safeJar, "jadx.api.plugins.JadxPlugin.jar", jar),
-				"evil.Base (found 2 different classes with this name, only one is shown)");
+				"jadx.api.plugins.JadxPlugin.jar: evil/Base.class");
 	}
 
 	@Test
@@ -390,7 +390,7 @@ class PluginApiScanTest {
 		byte[] safeJar = Files.readAllBytes(buildZip("evil/Base.class", safeBase, "evil/Pass.class", pass));
 		checkScanned(buildZip("z.jar", safeJar, "a.jar/evil/EvilPlugin.class", cls, "a.jar/evil/Base.class", base,
 				"a.jar/" + PLUGIN_SERVICE_FILE + "/evil.EvilPlugin.", new byte[0]),
-				"evil.Base (found 2 different classes with this name, only one is shown)");
+				"a.jar/evil/Base.class");
 	}
 
 	@Test
@@ -607,7 +607,7 @@ class PluginApiScanTest {
 
 		byte[] safeJar = Files.readAllBytes(buildZip(PLUGIN_CLASS_FILE, buildPluginClass(SAFE_PLUGIN_SRC)));
 		checkHidden(buildZip("b.jar", safeJar, "a.jar", jar),
-				"evil.EvilPlugin (found 2 different classes with this name, only one is shown)");
+				"a.jar: " + PLUGIN_CLASS_FILE);
 	}
 
 	@Test
