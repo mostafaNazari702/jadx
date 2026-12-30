@@ -49,6 +49,7 @@ final class HiddenClassSearch {
 	private static final long MAX_CLASSES_SIZE = 512 * 1024 * 1024;
 	private static final int MAX_TEXT_SIZE = 1024 * 1024;
 	private static final int ACC_MODULE = 0x8000;
+	private static final int JAVA_9_CLASS_VERSION = 53;
 
 	private static final Pattern LINE_CONTINUE = Pattern.compile("(?:\\r\\n|\\r|\\n) ");
 	private static final Pattern CLASS_PATH_ATTR =
@@ -234,10 +235,12 @@ final class HiddenClassSearch {
 	}
 
 	/**
-	 * Module info doesn't contain code, java refuse to load it as a class
+	 * Module info doesn't contain code, java refuse to load it as a class.
+	 * But module flag is ignored in classes for older java versions.
 	 */
 	private static boolean isModuleInfo(byte[] bytes, String source) {
 		return source.endsWith("module-info.class")
+				&& bytes.length > 8 && ByteBuffer.wrap(bytes).getShort(6) >= JAVA_9_CLASS_VERSION
 				&& (new JavaClassReader(0, source, bytes).loadClassData().getAccessFlags() & ACC_MODULE) != 0;
 	}
 
