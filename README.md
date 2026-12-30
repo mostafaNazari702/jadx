@@ -68,7 +68,22 @@ The packages for Arch Linux, Homebrew and Flathub contain the original JADX, not
 > To hear about new versions of this fork, watch this repository for releases.
 > If JADX crashes, please [open the issue here](https://github.com/mostafaNazari702/jadx/issues/new/choose).
 
-### Usage
+## Usage
+
+```bash
+jadx -d out app.apk                                       # decompile into the 'out' directory
+jadx -r -d out app.apk                                    # code only, without resources
+jadx -e -d out app.apk                                    # save as a Gradle project
+jadx --deobf -d out app.apk                               # rename obfuscated names
+jadx --single-class com.example.Main -d out app.apk       # decompile one class
+jadx-gui app.apk                                          # open the file in the GUI
+```
+
+The options below also work in jadx-gui when you start it from the command line. They override the settings from the preferences window.
+
+<details>
+<summary><b>All options</b></summary>
+
 ```
 jadx[-gui] [command] [options] <input files> (.apk, .dex, .jar, .class, .smali, .zip, .aar, .arsc, .aab, .xapk, .apkm, .apks, .jadx.kts)
 commands (use '<command> --help' for command options):
@@ -215,7 +230,8 @@ Examples:
   jadx --log-level ERROR app.apk
   jadx -Pdex-input.verify-checksum=no app.apk
 ```
-These options also work in jadx-gui when it is run from the command line, and they override the options from the preferences dialog
+
+</details>
 
 Usage for the `plugins` command
 ```
