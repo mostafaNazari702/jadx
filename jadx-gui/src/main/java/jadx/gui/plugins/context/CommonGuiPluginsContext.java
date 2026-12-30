@@ -76,7 +76,12 @@ public class CommonGuiPluginsContext {
 
 	private void removePlugin(@Nullable GuiPluginContext context) {
 		if (context != null) {
-			context.getRegistry().clear();
+			GuiPluginsRegistry registry = context.getRegistry();
+			List<CodePopupAction> popupActions = List.copyOf(registry.getCodePopupActions());
+			registry.clear();
+			if (!popupActions.isEmpty()) {
+				UiUtils.uiRunAndWait(() -> popupActions.forEach(CodePopupAction::removeFromPopups));
+			}
 		}
 		updatePluginEntries();
 	}
@@ -229,7 +234,7 @@ public class CommonGuiPluginsContext {
 		}
 		popup.addSeparator();
 		for (CodePopupAction codePopupAction : codePopupActionList) {
-			popup.add(codePopupAction.buildAction(codeArea));
+			codePopupAction.addTo(codeArea, popup);
 		}
 	}
 
