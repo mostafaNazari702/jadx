@@ -240,7 +240,7 @@ Plugins can add input formats, renaming rules and GUI features. In jadx-gui, ope
 
 ```bash
 jadx plugins --available                          # list plugins you can install
-jadx plugins --install github:<owner>:<repo>      # install a plugin from that list
+jadx plugins --install <locationId>               # install a plugin by its ID from that list
 jadx plugins --list                               # list installed plugins
 ```
 
