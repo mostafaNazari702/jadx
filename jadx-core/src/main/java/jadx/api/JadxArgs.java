@@ -4,6 +4,7 @@ import java.io.Closeable;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -14,6 +15,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -865,6 +867,24 @@ public class JadxArgs implements Closeable {
 				+ commentsLevel + useDxInput + integerFormat + typeUpdatesLimitCount
 				+ "|" + buildPluginsHash(decompiler);
 		return FileUtils.md5Sum(argStr);
+	}
+
+	/**
+	 * Copy of all args which can change code or resources, including args not used in the code hash.
+	 * Compare results to find changes made by a plugin.
+	 */
+	@ApiStatus.Internal
+	public List<Object> copyCodeArgs() {
+		return Arrays.asList(
+				makeCodeArgsHash(null),
+				new ArrayList<>(inputFiles),
+				usageInfoCache, codeWriterProvider, codeData, codeNewLineStr, codeIndentStr, outputFormat,
+				classFilter, includeDependencies, loadJadxClsSetFile,
+				userRenamesMappingsPath, userRenamesMappingsMode,
+				generatedRenamesMappingFile, generatedRenamesMappingFileMode,
+				aliasProvider, renameCondition,
+				skipResources, skipSources, skipXmlPrettyPrint, security, runDebugChecks,
+				new ArrayList<>(disabledPasses), new HashSet<>(disabledPlugins), new HashMap<>(pluginOptions));
 	}
 
 	private static String buildPluginsHash(@Nullable JadxDecompiler decompiler) {

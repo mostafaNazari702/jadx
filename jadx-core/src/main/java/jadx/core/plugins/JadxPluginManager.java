@@ -40,6 +40,11 @@ public class JadxPluginManager {
 	private final SortedSet<PluginRuntime> resolvedPlugins = new ConcurrentSkipListSet<>();
 	private final Map<String, String> provideSuggestions = new TreeMap<>();
 
+	/**
+	 * Args are not restored on passes reload, so changes can be found only on first init
+	 */
+	private final Set<String> argsChangedByPlugins = new HashSet<>();
+
 	private final List<Consumer<PluginRuntime>> addPluginListeners = new ArrayList<>();
 
 	public JadxPluginManager(JadxArgs args) {
@@ -274,11 +279,14 @@ public class JadxPluginManager {
 		// plugins can also use decompiler and args directly, so compare state instead of tracking context
 		// calls
 		int extensionsCount = decompiler.getExtensionsCount();
-		String argsHash = decompiler.getArgs().makeCodeArgsHash(null);
+		List<Object> codeArgs = decompiler.getArgs().copyCodeArgs();
 		pluginRuntime.init(pluginContext);
+		if (!decompiler.getArgs().copyCodeArgs().equals(codeArgs)) {
+			argsChangedByPlugins.add(pluginRuntime.getPluginId());
+		}
 		pluginRuntime.setCanChangeCode(pluginContext.canChangeCode()
 				|| decompiler.getExtensionsCount() != extensionsCount
-				|| !decompiler.getArgs().makeCodeArgsHash(null).equals(argsHash));
+				|| argsChangedByPlugins.contains(pluginRuntime.getPluginId()));
 	}
 
 	/**
