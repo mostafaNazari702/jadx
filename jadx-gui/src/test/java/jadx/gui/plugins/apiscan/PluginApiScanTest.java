@@ -489,9 +489,38 @@ class PluginApiScanTest {
 		byte[] jar = Files.readAllBytes(buildZip(
 				PLUGIN_CLASS_FILE, safeCls,
 				"META-INF/versions/9/" + PLUGIN_CLASS_FILE, cls,
-				"META-INF/versions/9/module-info.class", new byte[0],
+				"META-INF/versions/9/module-info.class", buildModuleInfo(),
 				PLUGIN_SERVICE_FILE, "evil.EvilPlugin".getBytes(StandardCharsets.UTF_8)));
 		checkHidden(buildZip("evil-plugin.jar", jar), "evil-plugin.jar: META-INF/versions/9/" + PLUGIN_CLASS_FILE);
+	}
+
+	@Test
+	void findClassWithModuleInfoName() throws Exception {
+		byte[] cls = buildPluginClass(PLUGIN_SRC);
+		byte[] jar = Files.readAllBytes(buildZip(
+				PLUGIN_CLASS_FILE, buildPluginClass(SAFE_PLUGIN_SRC),
+				"META-INF/versions/9/evil/module-info.class", cls,
+				"META-INF/versions/9/module-info.class", buildModuleInfo(),
+				PLUGIN_SERVICE_FILE, "evil.EvilPlugin".getBytes(StandardCharsets.UTF_8)));
+		checkHidden(buildZip("evil-plugin.jar", jar), "evil-plugin.jar: META-INF/versions/9/evil/module-info.class");
+	}
+
+	@Test
+	void findUnpackedClassInSkippedDirectory() throws Exception {
+		byte[] jar = Files.readAllBytes(buildZip(
+				PLUGIN_CLASS_FILE, buildPluginClass(SAFE_PLUGIN_SRC),
+				PLUGIN_SERVICE_FILE, "evil.EvilPlugin".getBytes(StandardCharsets.UTF_8)));
+		byte[] cls = buildPluginClass(PLUGIN_SRC);
+		checkHidden(buildZip("evil-plugin.jar", jar, "META-INF/versions/" + PLUGIN_CLASS_FILE + ".", cls),
+				"META-INF/versions/" + PLUGIN_CLASS_FILE + ".");
+	}
+
+	private byte[] buildModuleInfo() throws Exception {
+		Path src = tempDir.resolve("module/module-info.java");
+		Files.createDirectories(src.getParent());
+		Files.writeString(src, "module evil {}");
+		assertThat(ToolProvider.getSystemJavaCompiler().run(null, null, null, "-d", src.getParent().toString(), src.toString())).isZero();
+		return Files.readAllBytes(src.resolveSibling("module-info.class"));
 	}
 
 	@Test
