@@ -1,5 +1,5 @@
-name: jadx-gui issue
-description: Create a bug report about issue found in jadx-gui
+name: GUI bug
+description: Something in jadx-gui doesn't work or looks wrong
 title: '[gui] '
 labels:
   - 'type: bug'
@@ -8,36 +8,51 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Checks before submit**
-        - check [Troubleshooting Q&A](https://github.com/skylot/jadx/wiki/Troubleshooting-Q&A) section on wiki
-        - try [latest unstable build](https://nightly.link/skylot/jadx/workflows/build-artifacts/master), maybe issue already fixed
-        - search existing issues by exception message
+        **Before you submit**
+        - check the [Troubleshooting Q&A](https://github.com/skylot/jadx/wiki/Troubleshooting-Q&A)
+        - try the [latest release](https://github.com/mostafaNazari702/jadx/releases/latest), the bug may already be fixed
+        - search the [existing issues](https://github.com/mostafaNazari702/jadx/issues?q=is%3Aissue) by error message
+        - report security problems [privately](https://github.com/mostafaNazari702/jadx/security/policy), not here
   - type: textarea
     id: details
     attributes:
-      label: Issue details
-      placeholder: Describe issue and how to reproduce it
+      label: Description
+      description: What happens, what did you expect instead, and which steps lead to it? Screenshots are welcome.
     validations:
       required: true
   - type: input
     id: jadx-version
     attributes:
-      label: Jadx version
-      placeholder: check `Help->About`
+      label: JADX version
+      description: Shown under Help > About.
     validations:
       required: true
   - type: input
     id: java-version
     attributes:
       label: Java version
-      placeholder: check `Help->About`
-    validations:
-      required: true
-  - type: checkboxes
+      description: Only needed if you installed Java yourself. Shown under Help > About.
+  - type: dropdown
     id: os
     attributes:
-      label: OS
+      label: Operating system
+      multiple: true
       options:
-        - label: Windows
-        - label: Linux
-        - label: macOS
+        - Windows
+        - Linux
+        - macOS
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log or stack trace
+      description: See Help > Log Viewer. Paste it as it is, it will be formatted as code.
+      render: java
+  - type: dropdown
+    id: original-jadx
+    attributes:
+      label: Same problem in the original JADX?
+      description: Only if you have tried a release of skylot/jadx.
+      options:
+        - 'Yes'
+        - 'No'
+        - Not tested
