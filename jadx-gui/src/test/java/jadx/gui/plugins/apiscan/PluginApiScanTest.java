@@ -7,6 +7,7 @@ import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -415,9 +416,11 @@ class PluginApiScanTest {
 	@Test
 	void scanPluginWithDriveInPath() throws Exception {
 		byte[] jar = Files.readAllBytes(buildJar(PLUGIN_SRC, true));
-		// path in current directory for Windows
-		checkScanned(buildZip("C:./a.jar", jar));
-		checkScanned(buildZip("C:a.jar", jar));
+		// path in current directory for Windows, other drives are rejected by zip reader
+		String root = Paths.get("").toAbsolutePath().getRoot().toString();
+		String drive = root.contains(":") ? root.substring(0, 2) : "C:";
+		checkScanned(buildZip(drive + "./a.jar", jar));
+		checkScanned(buildZip(drive + "a.jar", jar));
 	}
 
 	@Test
