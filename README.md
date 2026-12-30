@@ -63,6 +63,11 @@ Where Java isn't included, install a 64-bit Java 11 or later, for example from [
 
 The packages for Arch Linux, Homebrew and Flathub contain the original JADX, not this fork.
 
+> [!NOTE]
+> The update check and the crash window in jadx-gui still point to the original JADX.
+> To hear about new versions of this fork, watch this repository for releases.
+> If JADX crashes, please [open the issue here](https://github.com/mostafaNazari702/jadx/issues/new/choose).
+
 ### Usage
 ```
 jadx[-gui] [command] [options] <input files> (.apk, .dex, .jar, .class, .smali, .zip, .aar, .arsc, .aab, .xapk, .apkm, .apks, .jadx.kts)
