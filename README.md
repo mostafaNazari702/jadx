@@ -233,7 +233,22 @@ Examples:
 
 </details>
 
-Usage for the `plugins` command
+## Plugins
+
+Plugins can add input formats, renaming rules and GUI features. In jadx-gui, open **Preferences > Plugins** to install and manage them. On the command line, use the `plugins` command:
+
+```bash
+jadx plugins --available                          # list plugins you can install
+jadx plugins --install github:<owner>:<repo>      # install a plugin from that list
+jadx plugins --list                               # list installed plugins
+```
+
+Plugins can run any code on your computer, so only install the ones you trust.
+To write your own, see the [plugins guide](https://github.com/skylot/jadx/wiki/Jadx-plugins-guide).
+
+<details>
+<summary><b>All options of the <code>plugins</code> command</b></summary>
+
 ```
 usage: plugins [options]
 options:
@@ -250,6 +265,8 @@ options:
   -y, --yes                       - answer yes to confirmation questions
   -h, --help                      - print this help
 ```
+
+</details>
 
 ### Use jadx as a library
 You can use jadx in your Java projects, see the details on the [wiki page](https://github.com/skylot/jadx/wiki/Use-jadx-as-a-library)
