@@ -282,8 +282,9 @@ On Windows, run `.\gradlew.bat dist` instead.
 
 The scripts to run JADX are in `build/jadx/bin`. The same files are packed into `build/jadx-dev.zip`.
 
-### Use jadx as a library
-You can use jadx in your Java projects, see the details on the [wiki page](https://github.com/skylot/jadx/wiki/Use-jadx-as-a-library)
+## Use as a library
+
+You can use JADX in your own Java projects, see the [library guide](https://github.com/skylot/jadx/wiki/Use-jadx-as-a-library). The artifacts on [Maven Central](https://central.sonatype.com/namespace/io.github.skylot) come from the original JADX and don't contain the changes of this fork.
 
 ### Troubleshooting
 Please check the wiki page [Troubleshooting Q&A](https://github.com/skylot/jadx/wiki/Troubleshooting-Q&A)
