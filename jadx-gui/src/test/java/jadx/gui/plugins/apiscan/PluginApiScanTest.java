@@ -600,6 +600,22 @@ class PluginApiScanTest {
 	}
 
 	@Test
+	void showIncompleteCheckForConvertedCode() throws Exception {
+		String warning = "Check is incomplete: disable option 'Use dx/d8 to convert java bytecode' and reload";
+		Path jar = buildJar(PLUGIN_SRC, true);
+		checkHiddenWithDx(jar, warning);
+		// jars in zip are not converted and not shown
+		checkHiddenWithDx(buildZip("evil-plugin.jar", Files.readAllBytes(jar)), warning, "evil-plugin.jar: " + PLUGIN_CLASS_FILE);
+	}
+
+	private static void checkHiddenWithDx(Path file, String... expected) {
+		JadxArgs args = new JadxArgs();
+		args.setUseDxInput(true);
+		args.getPluginOptions().put("java-convert.mode", "D8"); // dx don't close input file
+		checkHidden(args, file, expected);
+	}
+
+	@Test
 	void findClassesWithSameName() throws Exception {
 		byte[] jar = Files.readAllBytes(buildJar(PLUGIN_SRC, true));
 		byte[] sameJar = Files.readAllBytes(buildZip(PLUGIN_CLASS_FILE, buildPluginClass(PLUGIN_SRC)));
@@ -631,7 +647,10 @@ class PluginApiScanTest {
 	}
 
 	private static void checkHidden(Path file, String... expected) {
-		JadxArgs args = new JadxArgs();
+		checkHidden(new JadxArgs(), file, expected);
+	}
+
+	private static void checkHidden(JadxArgs args, Path file, String... expected) {
 		args.setInputFile(file.toFile());
 		try (JadxDecompiler jadx = new JadxDecompiler(args)) {
 			PluginApiScan apiScan = PluginApiScan.register(jadx);
