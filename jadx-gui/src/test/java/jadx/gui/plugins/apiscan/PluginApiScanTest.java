@@ -611,6 +611,23 @@ class PluginApiScanTest {
 	}
 
 	@Test
+	void findCodeNearPluginJar() throws Exception {
+		checkReferences("META-INF/MANIFEST.MF", "Class-Path: readme.txt missing.jar  evil-plugin.jar\n", "code from readme.txt");
+	}
+
+	private void checkReferences(String fileName, String content, String expected) throws Exception {
+		byte[] jar = Files.readAllBytes(buildZip(
+				PLUGIN_CLASS_FILE, buildPluginClass(PLUGIN_SRC),
+				PLUGIN_SERVICE_FILE, "evil.EvilPlugin".getBytes(StandardCharsets.UTF_8),
+				fileName, content.getBytes(StandardCharsets.ISO_8859_1)));
+		Path dir = Files.createDirectories(tempDir.resolve("single"));
+		for (String name : Arrays.asList("readme.txt", "read me.jar")) {
+			Files.writeString(dir.resolve(name), "");
+		}
+		checkHidden(Files.write(dir.resolve("evil-plugin.jar"), jar), "evil-plugin.jar: " + expected);
+	}
+
+	@Test
 	void skipModuleInfoFromSeveralJars() throws Exception {
 		byte[] jar = Files.readAllBytes(buildJar(PLUGIN_SRC, true));
 		byte[] firstLib = Files.readAllBytes(buildZip("module-info.class", buildModuleInfo("first")));
