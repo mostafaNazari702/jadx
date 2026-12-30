@@ -17,6 +17,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipException;
 import java.util.zip.ZipFile;
@@ -53,9 +54,9 @@ final class HiddenClassSearch {
 	private static final Pattern CLASS_PATH_ATTR =
 			Pattern.compile("^Class-Path:([^\\r\\n]*)", Pattern.CASE_INSENSITIVE | Pattern.MULTILINE);
 	/**
-	 * Absolute path, parent directory or encoded symbols
+	 * Absolute path, parent directory or special symbols for url
 	 */
-	private static final Pattern OUTSIDE_REFERENCE = Pattern.compile("^[/\\\\]|\\.\\.|[:%]");
+	private static final Pattern OUTSIDE_REFERENCE = Pattern.compile("^[/\\\\]|\\.\\.|[:%#?]");
 
 	private final RootNode root;
 	private final ZipReader zipReader;
@@ -149,8 +150,10 @@ final class HiddenClassSearch {
 				// java also accept names with slash at the end
 				String fileName = name.endsWith("/") ? name.substring(0, name.length() - 1) : name;
 				try {
-					if (fileName.equalsIgnoreCase("META-INF/MANIFEST.MF") || fileName.equalsIgnoreCase("META-INF/INDEX.LIST")) {
-						checkReferences(jar, entry, jarName);
+					if (fileName.equalsIgnoreCase("META-INF/MANIFEST.MF")) {
+						checkReferences(jarName, parseClassPath(readText(jar, entry, jarName)));
+					} else if (fileName.equalsIgnoreCase("META-INF/INDEX.LIST")) {
+						checkReferences(jarName, parseJarIndex(readText(jar, entry, jarName)));
 					} else if (fileName.endsWith(".class")) {
 						try (InputStream in = jar.getInputStream(entry)) {
 							checkClass(in, jarName + ": " + name);
@@ -173,32 +176,40 @@ final class HiddenClassSearch {
 		}
 	}
 
-	/**
-	 * Class path in manifest and jar index can add other files, only files from the same zip are
-	 * checked here
-	 */
-	private void checkReferences(ZipFile jar, ZipEntry entry, String jarName) throws IOException {
-		String content;
+	private byte[] readText(ZipFile jar, ZipEntry entry, String jarName) throws IOException {
 		try (InputStream in = jar.getInputStream(entry)) {
 			byte[] bytes = in.readNBytes(MAX_TEXT_SIZE);
 			if (bytes.length == MAX_TEXT_SIZE) {
 				hidden.add(jarName + ": " + entry.getName() + " is too big to check");
 			}
-			content = new String(bytes, StandardCharsets.UTF_8);
+			return bytes;
 		}
-		String references = content;
-		if (entry.getName().toUpperCase(Locale.ROOT).endsWith(".MF")) {
-			Matcher matcher = CLASS_PATH_ATTR.matcher(LINE_CONTINUE.matcher(content).replaceAll(""));
-			StringBuilder sb = new StringBuilder();
-			while (matcher.find()) {
-				sb.append(matcher.group(1)).append(' ');
-			}
-			references = sb.toString();
+	}
+
+	private static String[] parseClassPath(byte[] manifest) {
+		// decode text only after lines join, because bytes of one symbol can be on different lines
+		String text = LINE_CONTINUE.matcher(new String(manifest, StandardCharsets.ISO_8859_1)).replaceAll("");
+		Matcher matcher = CLASS_PATH_ATTR.matcher(text);
+		StringBuilder sb = new StringBuilder();
+		while (matcher.find()) {
+			sb.append(matcher.group(1)).append(' ');
 		}
-		for (String reference : references.split("\\s+")) {
-			if (reference.equals("JarIndex-Version:")) {
-				continue;
-			}
+		return new String(sb.toString().getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8).split("[ \\t\\f]+");
+	}
+
+	private static String[] parseJarIndex(byte[] index) {
+		return Stream.of(new String(index, StandardCharsets.UTF_8).split("[\\r\\n]+"))
+				.filter(line -> line.endsWith(".jar")) // other lines are packages
+				.toArray(String[]::new);
+	}
+
+	/**
+	 * Class path in manifest and jar index can add other files, only files from the same zip are
+	 * checked here
+	 */
+	private void checkReferences(String jarName, String[] references) throws IOException {
+		for (String str : references) {
+			String reference = str.trim();
 			// check pattern first: network paths must not be accessed
 			if (OUTSIDE_REFERENCE.matcher(reference).find() || isFileNearPlugin(reference)) {
 				hidden.add(jarName + ": code from " + reference);
