@@ -515,6 +515,21 @@ class PluginApiScanTest {
 				"META-INF/versions/" + PLUGIN_CLASS_FILE + ".");
 	}
 
+	@Test
+	void findClassAfterDamagedFile() throws Exception {
+		byte[] jar = Files.readAllBytes(buildZip(
+				"META-INF/INDEX.LIST", new byte[1],
+				PLUGIN_CLASS_FILE, buildPluginClass(SAFE_PLUGIN_SRC),
+				"META-INF/versions/9/" + PLUGIN_CLASS_FILE, buildPluginClass(PLUGIN_SRC),
+				PLUGIN_SERVICE_FILE, "evil.EvilPlugin".getBytes(StandardCharsets.UTF_8)));
+		ByteBuffer buf = ByteBuffer.wrap(jar).order(ByteOrder.LITTLE_ENDIAN);
+		int centralDir = buf.getInt(buf.capacity() - 6);
+		buf.putInt(centralDir + 42, buf.getInt(centralDir + 42) + 1); // wrong entry offset
+		checkHidden(buildZip("evil-plugin.jar", jar),
+				"evil-plugin.jar: META-INF/INDEX.LIST",
+				"evil-plugin.jar: META-INF/versions/9/" + PLUGIN_CLASS_FILE);
+	}
+
 	private byte[] buildModuleInfo() throws Exception {
 		Path src = tempDir.resolve("module/module-info.java");
 		Files.createDirectories(src.getParent());
