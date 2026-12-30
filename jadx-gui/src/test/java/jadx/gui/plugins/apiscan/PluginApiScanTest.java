@@ -613,6 +613,21 @@ class PluginApiScanTest {
 	@Test
 	void findCodeNearPluginJar() throws Exception {
 		checkReferences("META-INF/MANIFEST.MF", "Class-Path: readme.txt missing.jar  evil-plugin.jar\n", "code from readme.txt");
+		checkReferences("META-INF/INDEX.LIST", "JarIndex-Version: 1.0\n\nevil-plugin.jar\nevil\n\nread me.jar\nevil\n",
+				"code from read me.jar");
+	}
+
+	@Test
+	void findCodeByChangedReference() throws Exception {
+		// part after '#' is ignored in urls
+		checkReferences("META-INF/MANIFEST.MF", "Class-Path: readme.txt#x\n", "code from readme.txt#x");
+		checkReferences("META-INF/MANIFEST.MF", "Class-Path: \u0001readme.txt\n", "code from readme.txt");
+		// same as in class names: java also search names with slash
+		checkReferences("META-INF/INDEX.LIST/", "evil-plugin.jar\nevil\n\nhttp://host/e.jar\nevil\n", "code from http://host/e.jar");
+		// bytes of one symbol on different lines
+		String text = new String("http://host/é.jar".getBytes(StandardCharsets.UTF_8), StandardCharsets.ISO_8859_1);
+		String manifest = "Class-Path: " + text.substring(0, 13) + "\r\n " + text.substring(13) + "\r\n";
+		checkReferences("META-INF/MANIFEST.MF", manifest, "code from http://host/é.jar");
 	}
 
 	private void checkReferences(String fileName, String content, String expected) throws Exception {
