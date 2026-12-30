@@ -25,7 +25,9 @@ jobs:
               '[docs]': 'area: documentation',
               '[repo]': 'type: chore',
             };
-            const prefix = /^\[\w+\]/.exec(context.payload.issue.title)?.[0].toLowerCase();
+            // 'Docs: ...' works like '[docs] ...'
+            const title = context.payload.issue.title.replace(/^(\w+):/, '[$1]');
+            const prefix = /^\[\w+\]/.exec(title)?.[0].toLowerCase();
             await github.rest.issues.addLabels({
               ...context.repo,
               issue_number: context.payload.issue.number,
