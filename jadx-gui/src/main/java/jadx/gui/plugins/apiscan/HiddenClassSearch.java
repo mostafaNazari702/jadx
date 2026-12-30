@@ -42,6 +42,7 @@ import jadx.zip.ZipReader;
 final class HiddenClassSearch {
 	private static final Logger LOG = LoggerFactory.getLogger(HiddenClassSearch.class);
 
+	private static final byte[] CLASS_FILE_MAGIC = { (byte) 0xCA, (byte) 0xFE, (byte) 0xBA, (byte) 0xBE };
 	private static final byte[] ZIP_END_SIGN = { 'P', 'K', 5, 6 };
 	private static final int MAX_CLASS_SIZE = 32 * 1024 * 1024;
 	private static final int MAX_TEXT_SIZE = 1024 * 1024;
@@ -96,7 +97,7 @@ final class HiddenClassSearch {
 					continue;
 				}
 				// file name can be changed by file system on unpack
-				if (entry.getName().toLowerCase(Locale.ROOT).contains(".class")) {
+				if (entry.getName().toLowerCase(Locale.ROOT).contains(".class") || isClass(entry)) {
 					try (InputStream in = entry.getInputStream()) {
 						checkClass(in, entry.getName());
 					}
@@ -105,6 +106,12 @@ final class HiddenClassSearch {
 					checkZipEntry(entry);
 				}
 			}
+		}
+	}
+
+	private static boolean isClass(IZipEntry entry) throws IOException {
+		try (InputStream in = entry.getInputStream()) {
+			return Arrays.equals(in.readNBytes(CLASS_FILE_MAGIC.length), CLASS_FILE_MAGIC);
 		}
 	}
 
