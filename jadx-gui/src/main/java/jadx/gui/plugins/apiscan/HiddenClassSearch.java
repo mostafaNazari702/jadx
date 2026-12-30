@@ -25,6 +25,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipException;
 import java.util.zip.ZipFile;
 
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -148,8 +149,6 @@ final class HiddenClassSearch {
 				Files.copy(in, file, StandardCopyOption.REPLACE_EXISTING);
 			}
 			checkJar(file.toFile(), entry.getName());
-		} catch (ZipException e) {
-			LOG.debug("Not a jar: {}", entry.getName(), e);
 		} finally {
 			Files.deleteIfExists(file);
 		}
@@ -157,19 +156,34 @@ final class HiddenClassSearch {
 
 	// plugin loader uses java classes to read jar, results of jadx zip reader can be different
 	private void checkJar(File jarFile, String jarName) throws IOException {
-		try (ZipFile jar = new ZipFile(jarFile)) {
+		try (ZipFile jar = openJar(jarFile, jarName)) {
+			if (jar == null) {
+				return;
+			}
 			for (ZipEntry entry : Collections.list(jar.entries())) {
 				String name = entry.getName();
-				if (name.equalsIgnoreCase("META-INF/MANIFEST.MF") || name.equalsIgnoreCase("META-INF/INDEX.LIST")) {
-					checkReferences(jar, entry, jarName);
-					continue;
-				}
-				if (name.endsWith(".class")) {
-					try (InputStream in = jar.getInputStream(entry)) {
-						checkClass(in, jarName + ": " + name);
+				try {
+					if (name.equalsIgnoreCase("META-INF/MANIFEST.MF") || name.equalsIgnoreCase("META-INF/INDEX.LIST")) {
+						checkReferences(jar, entry, jarName);
+					} else if (name.endsWith(".class")) {
+						try (InputStream in = jar.getInputStream(entry)) {
+							checkClass(in, jarName + ": " + name);
+						}
 					}
+				} catch (Exception e) {
+					LOG.warn("Failed to check file: {} from jar: {}", name, jarName, e);
+					hidden.add(jarName + ": " + name);
 				}
 			}
+		}
+	}
+
+	private static @Nullable ZipFile openJar(File jarFile, String jarName) throws IOException {
+		try {
+			return new ZipFile(jarFile);
+		} catch (ZipException e) {
+			LOG.debug("Not a jar: {}", jarName, e);
+			return null;
 		}
 	}
 
