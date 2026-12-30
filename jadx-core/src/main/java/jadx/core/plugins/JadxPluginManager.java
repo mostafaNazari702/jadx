@@ -12,7 +12,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeMap;
-import java.util.TreeSet;
+import java.util.concurrent.ConcurrentSkipListSet;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -35,8 +35,8 @@ public class JadxPluginManager {
 	private final JadxArgs jadxArgs;
 	private final Set<String> disabledPlugins;
 	private final JadxPluginsData pluginsData;
-	private final SortedSet<PluginRuntime> allPlugins = new TreeSet<>();
-	private final SortedSet<PluginRuntime> resolvedPlugins = new TreeSet<>();
+	private final SortedSet<PluginRuntime> allPlugins = new ConcurrentSkipListSet<>();
+	private final SortedSet<PluginRuntime> resolvedPlugins = new ConcurrentSkipListSet<>();
 	private final Map<String, String> provideSuggestions = new TreeMap<>();
 
 	private final List<Consumer<PluginRuntime>> addPluginListeners = new ArrayList<>();
