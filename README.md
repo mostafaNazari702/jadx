@@ -268,21 +268,22 @@ options:
 
 </details>
 
-### Use jadx as a library
-You can use jadx in your Java projects, see the details on the [wiki page](https://github.com/skylot/jadx/wiki/Use-jadx-as-a-library)
+## Build from source
 
-### Build from source
-JDK 17 or higher must be installed:
-```
-git clone https://github.com/skylot/jadx.git
+You need JDK 17 or later:
+
+```bash
+git clone https://github.com/mostafaNazari702/jadx.git
 cd jadx
 ./gradlew dist
 ```
 
-(on Windows, use `gradlew.bat` instead of `./gradlew`)
+On Windows, run `.\gradlew.bat dist` instead.
 
-Scripts to run jadx will be placed in `build/jadx/bin`
-and also packed into `build/jadx-<version>.zip`
+The scripts to run JADX are in `build/jadx/bin`. The same files are packed into `build/jadx-dev.zip`.
+
+### Use jadx as a library
+You can use jadx in your Java projects, see the details on the [wiki page](https://github.com/skylot/jadx/wiki/Use-jadx-as-a-library)
 
 ### Troubleshooting
 Please check the wiki page [Troubleshooting Q&A](https://github.com/skylot/jadx/wiki/Troubleshooting-Q&A)
