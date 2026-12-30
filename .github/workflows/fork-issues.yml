@@ -19,7 +19,11 @@ jobs:
             const prefixLabels = {
               '[core]': 'area: core',
               '[gui]': 'area: gui',
+              '[bug]': 'type: bug',
+              '[performance]': 'type: performance',
               '[feature]': 'type: feature',
+              '[docs]': 'area: documentation',
+              '[repo]': 'type: chore',
             };
             const prefix = /^\[\w+\]/.exec(context.payload.issue.title)?.[0].toLowerCase();
             await github.rest.issues.addLabels({
