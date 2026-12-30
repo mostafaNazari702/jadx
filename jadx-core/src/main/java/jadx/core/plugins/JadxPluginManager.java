@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -256,6 +257,7 @@ public class JadxPluginManager {
 				LOG.error("Failed to init plugin: {}", pluginRuntime.getPluginId(), e);
 			}
 		}
+		markDependentPlugins(orderedPlugins);
 		for (PluginRuntime pluginRuntime : orderedPlugins) {
 			PluginContext context = pluginRuntime.getPluginContext();
 			if (context != null) {
@@ -277,6 +279,21 @@ public class JadxPluginManager {
 		pluginRuntime.setCanChangeCode(pluginContext.canChangeCode()
 				|| decompiler.getExtensionsCount() != extensionsCount
 				|| !decompiler.getArgs().makeCodeArgsHash(null).equals(argsHash));
+	}
+
+	/**
+	 * Plugins can also change code with help of plugins they depend on
+	 */
+	private static void markDependentPlugins(List<PluginRuntime> orderedPlugins) {
+		Set<String> codePlugins = new HashSet<>();
+		for (PluginRuntime plugin : orderedPlugins) {
+			if (!Collections.disjoint(codePlugins, collectRequiredPluginIds(plugin.getPluginInfo()))) {
+				plugin.setCanChangeCode(true);
+			}
+			if (plugin.canChangeCode()) {
+				codePlugins.add(plugin.getPluginId());
+			}
+		}
 	}
 
 	public void unloadAll() {

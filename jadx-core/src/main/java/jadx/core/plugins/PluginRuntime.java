@@ -117,7 +117,7 @@ public class PluginRuntime implements Comparable<PluginRuntime> {
 	}
 
 	/**
-	 * Plugin added passes, inputs or other things which can change code or resources
+	 * Plugin can change code or resources: directly or with help of other plugins
 	 */
 	public boolean canChangeCode() {
 		return canChangeCode;

@@ -42,6 +42,7 @@ public class PluginContext implements JadxPluginContext, JadxPluginRuntimeData, 
 
 	private final List<JadxCodeInput> codeInputs = new ArrayList<>();
 	private @Nullable Supplier<String> inputsHashSupplier;
+	private boolean otherPluginsUsed;
 
 	PluginContext(JadxDecompiler decompiler, JadxPluginsData pluginsData, PluginRuntime pluginRuntime) {
 		this.decompiler = decompiler;
@@ -103,7 +104,7 @@ public class PluginContext implements JadxPluginContext, JadxPluginRuntimeData, 
 	}
 
 	boolean canChangeCode() {
-		return !codeInputs.isEmpty() || inputsHashSupplier != null;
+		return !codeInputs.isEmpty() || inputsHashSupplier != null || otherPluginsUsed;
 	}
 
 	private String defaultOptionsHash() {
@@ -163,6 +164,7 @@ public class PluginContext implements JadxPluginContext, JadxPluginRuntimeData, 
 
 	@Override
 	public IJadxPlugins plugins() {
+		otherPluginsUsed = true;
 		return pluginsData;
 	}
 
