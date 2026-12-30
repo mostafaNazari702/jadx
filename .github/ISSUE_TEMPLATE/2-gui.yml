@@ -2,8 +2,8 @@ name: jadx-gui issue
 description: Create a bug report about issue found in jadx-gui
 title: '[gui] '
 labels:
-  - GUI
-  - bug
+  - 'type: bug'
+  - 'area: gui'
 body:
   - type: markdown
     attributes:

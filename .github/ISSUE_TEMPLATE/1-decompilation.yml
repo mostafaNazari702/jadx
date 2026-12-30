@@ -2,8 +2,8 @@ name: Decompilation issue
 description: Create a report to help us improve jadx decompiler
 title: '[core] '
 labels:
-  - Core
-  - bug
+  - 'type: bug'
+  - 'area: core'
 body:
   - type: markdown
     attributes:
