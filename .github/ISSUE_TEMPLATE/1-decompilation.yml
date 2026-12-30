@@ -39,7 +39,7 @@ body:
       label: Sample file
       description: |
         Attach the file or add a link to it. Most decompilation bugs can't be fixed without one.
-        GitHub doesn't accept `.apk` files, so add `.zip` to the end of the file name.
+        GitHub doesn't accept `.apk` files, so add `.zip` to the end of the file name. Use a link for files over 25 MB.
   - type: textarea
     id: logs
     attributes:
