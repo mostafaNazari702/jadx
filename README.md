@@ -61,23 +61,7 @@ Where Java isn't included, install a 64-bit Java 11 or later, for example from [
 - **Windows ZIP files**: unpack and run `jadx-gui-<version>.exe`.
 - **Windows installer**: it replaces the original JADX if that was also installed from an `.msi` file.
 
-### Install
-- Arch Linux
-  [![Arch Linux package](https://img.shields.io/archlinux/v/extra/any/jadx)](https://archlinux.org/packages/extra/any/jadx/)
-  [![AUR Version](https://img.shields.io/aur/version/jadx-git)](https://aur.archlinux.org/packages/jadx-git)
-  ```bash
-  sudo pacman -S jadx
-  ```
-- macOS
-  [![Homebrew Version](https://img.shields.io/homebrew/v/jadx)](https://formulae.brew.sh/formula/jadx)
-  ```bash
-  brew install jadx
-  ```
-- Flathub
-  [![Flathub Version](https://img.shields.io/flathub/v/com.github.skylot.jadx)](https://flathub.org/apps/com.github.skylot.jadx)
-  ```bash
-  flatpak install flathub com.github.skylot.jadx
-  ```
+The packages for Arch Linux, Homebrew and Flathub contain the original JADX, not this fork.
 
 ### Usage
 ```
