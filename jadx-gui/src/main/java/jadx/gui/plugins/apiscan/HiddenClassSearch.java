@@ -43,7 +43,7 @@ final class HiddenClassSearch {
 	private static final Logger LOG = LoggerFactory.getLogger(HiddenClassSearch.class);
 
 	private static final byte[] ZIP_END_SIGN = { 'P', 'K', 5, 6 };
-	private static final long MAX_CLASSES_SIZE = 512 * 1024 * 1024;
+	private static final int MAX_CLASS_SIZE = 32 * 1024 * 1024;
 	private static final int MAX_TEXT_SIZE = 1024 * 1024;
 	private static final int ACC_MODULE = 0x8000;
 	private static final int JAVA_9_CLASS_VERSION = 53;
@@ -61,7 +61,6 @@ final class HiddenClassSearch {
 	private final Path tempDir;
 
 	private final Set<String> hidden = new TreeSet<>();
-	private long classesSize;
 
 	static List<String> search(RootNode root, ZipReader zipReader, File pluginFile) {
 		try {
@@ -191,8 +190,7 @@ final class HiddenClassSearch {
 
 	private void checkClass(InputStream in, String source) {
 		try {
-			byte[] bytes = in.readNBytes((int) (MAX_CLASSES_SIZE - classesSize));
-			classesSize += bytes.length;
+			byte[] bytes = in.readNBytes(MAX_CLASS_SIZE);
 			if (isShown(bytes, source) || isModuleInfo(bytes, source)) {
 				return;
 			}
