@@ -28,6 +28,7 @@ import java.util.Locale;
 import java.util.Timer;
 import java.util.TimerTask;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 import javax.swing.AbstractAction;
 import javax.swing.Action;
@@ -797,6 +798,17 @@ public class MainWindow extends JFrame implements IMainWindow {
 				tabsController.codeJump(singleCls, true);
 				selectNodeInTree(singleCls);
 			}
+		});
+	}
+
+	/**
+	 * Remove matching nodes from tree, tabs and jumps history
+	 */
+	public void removeTreeNodes(Predicate<ITreeNode> nodeFilter) {
+		UiUtils.uiRunAndWait(() -> {
+			tabsController.closeTabs(nodeFilter);
+			navController.removeNodes(nodeFilter);
+			jadxTree.removeNodes(nodeFilter);
 		});
 	}
 
