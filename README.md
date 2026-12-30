@@ -17,6 +17,14 @@ This is a fork of [skylot/jadx](https://github.com/skylot/jadx) with its own fix
 
 ![jadx-gui showing a decompiled class](.github/images/jadx-gui.png)
 
+## About this fork
+
+The fork follows the original project, but decides on its own what goes into a release and when:
+
+- **Upstream changes come in one by one.** Everything in skylot/jadx up to December 27, 2026 is included. Newer changes are reviewed first. The ones left out are listed in the [upstream ledger](.github/upstream-ledger.md) with the reason.
+- **Own fixes and features** are listed in the [changelog](CHANGELOG.md).
+- **Own version numbers.** Fork releases start at 2.0.0 and use [semantic versioning](https://semver.org). They can't be compared with the version numbers of the original JADX.
+
 **Main features:**
 - decompile Dalvik bytecode to Java code from APK, dex, aab, apks, apkm, xapk and zip files
 - also decompile Java bytecode (jar, class, aar) and smali files
