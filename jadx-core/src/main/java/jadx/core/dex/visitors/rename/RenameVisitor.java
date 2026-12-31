@@ -16,6 +16,7 @@ import org.jetbrains.annotations.Nullable;
 import jadx.api.JadxArgs;
 import jadx.api.deobf.IAliasProvider;
 import jadx.core.Consts;
+import jadx.core.deobf.DeobfAliasProvider;
 import jadx.core.deobf.NameMapper;
 import jadx.core.dex.attributes.AFlag;
 import jadx.core.dex.attributes.AType;
@@ -147,11 +148,12 @@ public class RenameVisitor extends AbstractVisitor {
 			}
 			PackageInfo parentInfo = aliasInfo.getParentPkg();
 			String parentPrefix = parentInfo == null ? "" : parentInfo.getFullName() + '.';
+			String name = DeobfAliasProvider.shortenName(aliasInfo.getName(), root.getArgs().getDeobfuscationMaxLength());
 			// don't use alias provider, its counter changes the name on every update
 			String newPath;
 			int index = 0;
 			do {
-				newPath = parentPrefix + String.format(Locale.ROOT, "p%03d%s", index++, aliasInfo.getName());
+				newPath = parentPrefix + String.format(Locale.ROOT, "p%03d%s", index++, name);
 			} while (!addPackagePath(pkgPaths, newPath));
 			pkg.setFullAlias(newPath, true);
 		}
