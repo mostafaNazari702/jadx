@@ -57,9 +57,9 @@ class JadxPluginSourceTest {
 
 	@Test
 	void refuseJarWithNotConvertibleUrlInClassPath() throws Exception {
-		zip("other.jar", pluginClass("other"));
-		// java ignores anchor, but such url can't be converted to a path
-		Path jar = zip("plugin.jar", classPath("other.jar#x"), services("other"));
+		// java loads this file, but its url is not a valid uri
+		zip("[1].jar", pluginClass("other"));
+		Path jar = zip("plugin.jar", classPath("[1].jar"), services("other"));
 		checkInstallRefused(jar);
 	}
 
