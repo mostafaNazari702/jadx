@@ -84,6 +84,16 @@ public class TestPkgRenameCaseConflict extends SmaliTest {
 	}
 
 	@Test
+	public void testLongName() {
+		args.setDeobfuscationMaxLength(10);
+		addPkgRename("com.bar", "veryLongName");
+		addPkgRename("z.b", "com.VeryLongName");
+		List<ClassNode> classes = load();
+		checkAfterReload(classes, "com.bar.Fourth", "com.veryLongName");
+		checkAfterReload(classes, "z.b.Second", "com.p000x" + Integer.toHexString("VeryLongName".hashCode()));
+	}
+
+	@Test
 	public void testCaseSensitiveFS() {
 		addPkgRename("z.b", "com.foo");
 		args.setFsCaseSensitive(true);
