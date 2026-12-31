@@ -1,0 +1,52 @@
+package jadx.tests.integration.rename;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import jadx.api.data.impl.JadxCodeRename;
+import jadx.api.data.impl.JadxNodeRef;
+import jadx.core.dex.nodes.ClassNode;
+import jadx.tests.api.SmaliTest;
+
+import static jadx.tests.api.utils.assertj.JadxAssertions.assertThat;
+
+public class TestPkgRenameCaseConflict extends SmaliTest {
+	/*
+	 * Package com.Foo already exists, so com.foo needs another name on case-insensitive FS.
+	 */
+
+	@Test
+	public void testMovePkg() {
+		addPkgRename("z.b", "com.foo");
+		List<ClassNode> classes = load();
+		assertThat(searchCls(classes, "z.b.Second")).code().containsOne("package com.p000foo;");
+		checkAfterReload(classes, "z.b.Second", "com.p000foo");
+		checkAfterReload(classes, "z.b.sub.Sub", "com.p000foo.sub");
+		checkAfterReload(classes, "com.Foo.First", "com.Foo");
+	}
+
+	@Test
+	public void testCaseSensitiveFS() {
+		addPkgRename("z.b", "com.foo");
+		args.setFsCaseSensitive(true);
+		List<ClassNode> classes = loadFromSmaliFiles();
+		checkAfterReload(classes, "z.b.Second", "com.foo");
+	}
+
+	private List<ClassNode> load() {
+		args.setFsCaseSensitive(false);
+		return loadFromSmaliFiles();
+	}
+
+	private void checkAfterReload(List<ClassNode> classes, String clsName, String expectedPkg) {
+		ClassNode cls = searchCls(classes, clsName);
+		assertThat(cls.getClassInfo().getAliasPkg()).isEqualTo(expectedPkg);
+		jadxDecompiler.reloadCodeData();
+		assertThat(cls.getClassInfo().getAliasPkg()).isEqualTo(expectedPkg);
+	}
+
+	private void addPkgRename(String pkg, String newName) {
+		getCodeData().getRenames().add(new JadxCodeRename(JadxNodeRef.forPkg(pkg), newName));
+	}
+}
