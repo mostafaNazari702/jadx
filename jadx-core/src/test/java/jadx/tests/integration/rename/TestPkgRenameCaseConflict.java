@@ -84,6 +84,24 @@ public class TestPkgRenameCaseConflict extends SmaliTest {
 	}
 
 	@Test
+	public void testMoveSeveralClassesToNewPkg() {
+		addClsRename("z.c.Third", "com.foo.Third");
+		addClsRename("a.b.Fifth", "com.foo.Fifth");
+		List<ClassNode> classes = load();
+		checkAfterReload(classes, "z.c.Third", "com.p000foo");
+		checkAfterReload(classes, "a.b.Fifth", "com.p000foo");
+	}
+
+	@Test
+	public void testMoveClassToNumberedPkg() {
+		// x.Bar and x.bar are both original packages
+		addClsRename("z.c.Third", "x.bar.Third");
+		List<ClassNode> classes = load();
+		checkAfterReload(classes, "z.c.Third", "x.p000bar");
+		checkAfterReload(classes, "x.bar.Seventh", "x.p000bar");
+	}
+
+	@Test
 	public void testLongName() {
 		args.setDeobfuscationMaxLength(10);
 		addPkgRename("com.bar", "veryLongName");
