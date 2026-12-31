@@ -21,6 +21,7 @@ import jadx.core.utils.Utils;
 import jadx.gui.code.HtmlContentPanel;
 import jadx.gui.plugins.apiscan.HiddenCode.CheckStatus;
 import jadx.gui.tree.JadxTreeNode;
+import jadx.gui.utils.NLS;
 import jadx.gui.utils.UiUtils;
 
 public class ApiScanNode extends JadxTreeNode {
@@ -105,8 +106,9 @@ public class ApiScanNode extends JadxTreeNode {
 	private static void addCheckStatus(StringEscapeUtils.Builder builder, CheckStatus status) {
 		switch (status) {
 			case DX_ENABLED:
-				builder.append("<p><b>Check for code not shown in jadx is incomplete, because option "
-						+ "'Use dx/d8 to convert java bytecode' is enabled. Disable it in Preferences for a full check.</b></p>");
+				builder.append("<p><b>Check for code not shown in jadx is incomplete, because option '")
+						.escape(NLS.str("preferences.useDx"))
+						.append("' is enabled. Disable it in Preferences for a full check.</b></p>");
 				break;
 			case JAVA_INPUT_DISABLED:
 				builder.append("<p><b>Check for code not shown in jadx is incomplete, because plugin "
