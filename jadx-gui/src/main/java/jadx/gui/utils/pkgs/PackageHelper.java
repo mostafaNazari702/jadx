@@ -93,7 +93,7 @@ public class PackageHelper {
 	private List<JPackage> prepareHierarchyPackages() {
 		JPackage root = JPackage.makeTmpRoot();
 		List<JavaPackage> packages = wrapper.getPackages();
-		List<JPackage> leafPackages = new ArrayList<>();
+		List<JPackage> packagesToLink = new ArrayList<>();
 		// create nodes for exists packages
 		for (JavaPackage javaPkg : packages) {
 			PackageInfo aliasPkgInfo = javaPkg.getPkgNode().getAliasPkgInfo();
@@ -107,12 +107,12 @@ public class PackageHelper {
 					root.getSubPackages().add(jPkg);
 				}
 			}
-			if (javaPkg.isLeaf()) {
-				leafPackages.add(jPkg);
+			if (javaPkg.isLeaf() || !javaPkg.getClasses().isEmpty()) {
+				packagesToLink.add(jPkg);
 			}
 		}
 		// link subpackages, create missing packages created by renames
-		for (JPackage jPkg : leafPackages) {
+		for (JPackage jPkg : packagesToLink) {
 			buildLeafPath(jPkg, root, pkgInfoMap);
 		}
 		List<JPackage> toMerge = new ArrayList<>();
