@@ -96,6 +96,18 @@ class PackageHelperTest {
 		assertThat(findPkg(com.getSubPackages(), "bar").isEnabled()).isTrue();
 	}
 
+	@Test
+	void onlySubPackageMoved() throws IOException {
+		renamePkg("x.a.b", "com.foo");
+		load("x.Top", "x.a.Keep", "x.a.b.Sub");
+
+		List<JPackage> roots = getRoots(false);
+		JPackage pkg = findPkg(roots, "x");
+		assertThat(classes(pkg)).containsExactly("x.Top");
+		assertThat(classes(findPkg(pkg.getSubPackages(), "a"))).containsExactly("x.a.Keep");
+		assertThat(classes(findPkg(roots, "com.foo"))).containsExactly("x.a.b.Sub");
+	}
+
 	private List<JPackage> getRoots(boolean flat) {
 		return new PackageHelper(wrapper, new JNodeCache(wrapper)).getRoots(flat);
 	}
