@@ -45,6 +45,20 @@ public class TestPkgRenameCaseConflict extends SmaliTest {
 	}
 
 	@Test
+	public void testRenamePkg() {
+		addPkgRename("com.bar", "foo");
+		List<ClassNode> classes = load();
+		checkAfterReload(classes, "com.bar.Fourth", "com.p000foo");
+	}
+
+	@Test
+	public void testMoveToRootPkg() {
+		addPkgRename("z.b", ".COM");
+		List<ClassNode> classes = load();
+		checkAfterReload(classes, "z.b.Second", "p000COM");
+	}
+
+	@Test
 	public void testCaseSensitiveFS() {
 		addPkgRename("z.b", "com.foo");
 		args.setFsCaseSensitive(true);
