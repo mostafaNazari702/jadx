@@ -83,6 +83,9 @@ public class LogHelper {
 	private static void applyLogLevel(@NotNull LogLevelEnum logLevel) {
 		Logger rootLogger = (Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME);
 		rootLogger.setLevel(logLevel.getLevel());
+
+		// reset level set for progress mode
+		setLevelForPackage("jadx.plugins.tools", null);
 	}
 
 	@Nullable
@@ -94,7 +97,7 @@ public class LogHelper {
 		((Logger) LoggerFactory.getLogger(cls)).setLevel(level);
 	}
 
-	public static void setLevelForPackage(String pkgName, Level level) {
+	public static void setLevelForPackage(String pkgName, @Nullable Level level) {
 		((Logger) LoggerFactory.getLogger(pkgName)).setLevel(level);
 	}
 
