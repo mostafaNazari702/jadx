@@ -66,6 +66,15 @@ public class TestPkgRenameCaseConflict extends SmaliTest {
 	}
 
 	@Test
+	public void testExistingPkgKeepsName() {
+		// moved package is sorted before the existing one
+		addPkgRename("a.b", "com.foo");
+		List<ClassNode> classes = load();
+		checkAfterReload(classes, "a.b.Fifth", "com.p000foo");
+		checkAfterReload(classes, "com.Foo.First", "com.Foo");
+	}
+
+	@Test
 	public void testCaseSensitiveFS() {
 		addPkgRename("z.b", "com.foo");
 		args.setFsCaseSensitive(true);
