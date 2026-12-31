@@ -108,6 +108,18 @@ class PackageHelperTest {
 		assertThat(classes(findPkg(roots, "com.foo"))).containsExactly("x.a.b.Sub");
 	}
 
+	@Test
+	void parentCreatedByRenamesHasOwnName() throws IOException {
+		renamePkg("a.b", "com.app.db");
+		renamePkg("a.c", "com.app.net");
+		load("a.b.First", "a.c.Second");
+
+		JPackage pkg = findPkg(getRoots(false), "com.app");
+		assertThat(pkg.isSynthetic()).isTrue();
+		assertThat(pkg.getFullName()).isEqualTo("com.app");
+		assertThat(pkg.getSubPackages()).extracting(JPackage::getFullName).containsExactly("com.app.db", "com.app.net");
+	}
+
 	private List<JPackage> getRoots(boolean flat) {
 		return new PackageHelper(wrapper, new JNodeCache(wrapper)).getRoots(flat);
 	}
