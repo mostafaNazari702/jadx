@@ -72,6 +72,9 @@ public class ApiScanNode extends JadxTreeNode {
 				+ " but malicious code can be added into any class, so check other code too.<br>");
 		builder.append("This is a simple scan: it can miss calls hidden by reflection or obfuscation.</p>");
 		addCheckStatus(builder, hiddenCode.getStatus());
+		if (hiddenCode.getError() != null) {
+			builder.append("<p><b>Check for code not shown in jadx failed: ").escape(hiddenCode.getError()).append("</b></p>");
+		}
 		List<String> hiddenFiles = hiddenCode.getFiles();
 		if (!hiddenFiles.isEmpty()) {
 			builder.append("<p><b>Warning: some code of this plugin is not shown in jadx and not scanned (")

@@ -63,7 +63,6 @@ final class HiddenClassSearch {
 
 	private final RootNode root;
 	private final ZipReader zipReader;
-	private final Path tempDir;
 	private final CheckStatus status;
 
 	private final Set<String> hidden = new TreeSet<>();
@@ -73,18 +72,20 @@ final class HiddenClassSearch {
 	private @Nullable File singleJar;
 
 	static HiddenCode search(JadxDecompiler decompiler, RootNode root, File pluginFile) {
+		HiddenClassSearch search = new HiddenClassSearch(decompiler, root);
+		String error = null;
 		try {
-			return new HiddenClassSearch(decompiler, root).process(pluginFile);
+			search.process(pluginFile);
 		} catch (Exception e) {
 			LOG.error("Hidden classes search failed for file: {}", pluginFile, e);
-			return new HiddenCode(Collections.singletonList("Unknown, check failed: " + e.getMessage()), CheckStatus.FULL);
+			error = e.toString();
 		}
+		return new HiddenCode(new ArrayList<>(search.hidden), search.status, error);
 	}
 
-	private HiddenClassSearch(JadxDecompiler decompiler, RootNode root) throws IOException {
+	private HiddenClassSearch(JadxDecompiler decompiler, RootNode root) {
 		this.root = root;
 		this.zipReader = decompiler.getZipReader();
-		this.tempDir = Files.createDirectories(root.getArgs().getFilesGetter().getTempDir());
 		this.status = getCheckStatus(decompiler.getPluginManager());
 	}
 
@@ -103,14 +104,13 @@ final class HiddenClassSearch {
 		return plugins.stream().anyMatch(p -> p.getPluginId().equals(pluginId));
 	}
 
-	private HiddenCode process(File pluginFile) throws IOException {
+	private void process(File pluginFile) throws IOException {
 		if (pluginFile.getName().toLowerCase(Locale.ROOT).endsWith(".zip")) {
 			checkZip(pluginFile);
 		} else {
 			singleJar = pluginFile;
 			checkJar(pluginFile, pluginFile.getName());
 		}
-		return new HiddenCode(new ArrayList<>(hidden), status);
 	}
 
 	private void checkZip(File zipFile) throws IOException {
@@ -145,6 +145,7 @@ final class HiddenClassSearch {
 	}
 
 	private void checkZipEntry(IZipEntry entry) throws IOException {
+		Path tempDir = Files.createDirectories(root.getArgs().getFilesGetter().getTempDir());
 		Path file = Files.createTempFile(tempDir, FileUtils.JADX_TMP_PREFIX, ".jar");
 		try {
 			try (InputStream in = entry.getInputStream()) {
