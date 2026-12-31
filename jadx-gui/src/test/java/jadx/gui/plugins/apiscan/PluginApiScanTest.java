@@ -708,10 +708,11 @@ class PluginApiScanTest {
 				.contains("is incomplete, because option '" + StringEscapeUtils.escapeHtml4(NLS.str("preferences.useDx")) + "' is enabled")
 				.doesNotContain(hiddenCodeWarning, "<h2>Not shown in jadx</h2>");
 		assertThat(buildPage(buildDxArgs(false, "java-input"), jar))
-				.contains("is incomplete, because plugin 'Java Input' is disabled")
+				.contains("is incomplete, because plugin 'Java Input' is disabled", "--disable-plugins")
 				.doesNotContain(hiddenCodeWarning);
 		assertThat(buildPage(buildDxArgs(false, "java-input", "java-convert"), jar))
-				.contains("Java classes are not loaded, because plugin 'Java Input' is disabled", hiddenCodeWarning + " (1)");
+				.contains("Java classes are not loaded, because plugin 'Java Input' is disabled", "--disable-plugins",
+						hiddenCodeWarning + " (1)");
 		assertThat(buildPage(new JadxArgs(), buildZipWithDamagedFile()))
 				.contains("Check for code not shown in jadx failed: ", hiddenCodeWarning + " (1)");
 	}

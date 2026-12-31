@@ -116,10 +116,11 @@ public class ApiScanNode extends JadxTreeNode {
 				break;
 			case JAVA_INPUT_DISABLED:
 				builder.append("<p><b>Check for code not shown in jadx is incomplete, because plugin "
-						+ "'Java Input' is disabled. Enable it for a full check.</b></p>");
+						+ "'Java Input' is disabled. Remove 'java-input' from option '--disable-plugins' for a full check.</b></p>");
 				break;
 			case NOT_LOADED:
-				builder.append("<p><b>Java classes are not loaded, because plugin 'Java Input' is disabled.</b></p>");
+				builder.append("<p><b>Java classes are not loaded, because plugin 'Java Input' is disabled. "
+						+ "Remove 'java-input' from option '--disable-plugins' to load them.</b></p>");
 				break;
 		}
 	}
