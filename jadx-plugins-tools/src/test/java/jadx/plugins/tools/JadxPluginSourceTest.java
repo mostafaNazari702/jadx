@@ -136,6 +136,65 @@ class JadxPluginSourceTest {
 		assertThat(marker("other")).doesNotExist();
 	}
 
+	@Test
+	void skipDropinWithPluginClassInOtherFile() throws Exception {
+		Path jar = otherSourceJar("dropins/plugin.jar");
+		zip("dropins/good.jar", pluginClass("good"), services("good"));
+		checkOnlyGoodLoaded(tools(), jar);
+	}
+
+	@Test
+	void skipDropinDirWithPluginClassInOtherFile() throws Exception {
+		zip("ext/other.jar", pluginClass("other"));
+		Path jar = zip("dropins/plugin/plugin.jar", classPath("%2e%2e/%2e%2e/ext/other.jar"), services("other"));
+		zip("dropins/good.jar", pluginClass("good"), services("good"));
+		checkOnlyGoodLoaded(tools(), jar);
+	}
+
+	@Test
+	void skipInstalledPluginWithClassInOtherFile() throws Exception {
+		JadxPluginsTools tools = tools();
+		tools.install("file:" + zip("good.jar", pluginClass("good"), services("good")));
+		Path jar = tools.getInstalledPluginPath(
+				tools.install("file:" + zip("changed.jar", pluginClass("changed"), services("changed"))));
+		otherSourceJar(jar.toString());
+		checkOnlyGoodLoaded(tools, jar);
+	}
+
+	@Test
+	void skipInstalledChildWithClassInOtherFile() throws Exception {
+		JadxPluginsTools tools = tools();
+		tools.install("file:" + zip("good.jar", pluginClass("good"), services("good")));
+		Path jar = tools.getInstalledPluginPath(
+				tools.install("file:" + zip("child.jar", pluginClass("child", ".parentPlugin(\"good\")"), services("child"))));
+		otherSourceJar(jar.toString());
+		checkOnlyGoodLoaded(tools, jar);
+	}
+
+	@Test
+	void skipPluginWithClassInOtherFileOnSingleLoad() throws Exception {
+		Path jar = otherSourceJar("plugin.jar");
+		try (JadxExternalPluginsLoader loader = new JadxExternalPluginsLoader(c -> true, tools())) {
+			assertThat(loader.loadPluginsFromPath(jar)).isEmpty();
+			assertThat(marker("other")).doesNotExist();
+			Files.delete(jar);
+		}
+	}
+
+	private Path otherSourceJar(String path) throws IOException {
+		Path other = zip("ext/other.jar", pluginClass("other"));
+		return zip(path, classPath(other.toUri().toString()), services("other"));
+	}
+
+	private void checkOnlyGoodLoaded(JadxPluginsTools tools, Path skippedJar) throws IOException {
+		try (JadxExternalPluginsLoader loader = new JadxExternalPluginsLoader(c -> true, tools)) {
+			assertThat(pluginIds(loader.load())).containsExactly("good");
+			assertThat(marker("other")).doesNotExist();
+			// file of skipped plugin should not be locked
+			Files.delete(skippedJar);
+		}
+	}
+
 	private void checkInstallRefused(Path file) throws Exception {
 		JadxPluginsTools tools = tools();
 		assertThatThrownBy(() -> tools.install("file:" + file))
