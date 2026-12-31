@@ -84,6 +84,58 @@ class JadxPluginSourceTest {
 		assertThat(loadPlugins(tools)).containsExactly("good");
 	}
 
+	@Test
+	void loadZipWithPluginClassInBundledFile() throws Exception {
+		Path lib = zip("build/lib.jar", pluginClass("good"));
+		Path jar = zip("build/plugin.jar", classPath("lib/good.jar"), services("good"));
+		JadxPluginsTools tools = tools("plugins #1 %20 [x]");
+		tools.install("file:" + zip("plugin.zip", file("plugin.jar", jar), file("lib/good.jar", lib)));
+		assertThat(loadPlugins(tools)).containsExactly("good");
+	}
+
+	@Test
+	void loadZipWithServiceFileInOtherJar() throws Exception {
+		Path lib = zip("build/lib.jar", pluginClass("good"));
+		Path jar = zip("build/plugin.jar", services("good"));
+		JadxPluginsTools tools = tools();
+		tools.install("file:" + zip("plugin.zip", file("a.jar", jar), file("b.jar", lib)));
+		assertThat(loadPlugins(tools)).containsExactly("good");
+	}
+
+	@Test
+	void loadChildWithParentInClassPath() throws Exception {
+		zip("dropins/parent.jar", pluginClass("parent"), services("parent"));
+		zip("dropins/child.jar", pluginClass("child", ".parentPlugin(\"parent\")"), services("child"), classPath("parent.jar"));
+
+		try (JadxExternalPluginsLoader loader = new JadxExternalPluginsLoader(c -> true, tools())) {
+			List<JadxPlugin> plugins = loader.load();
+			assertThat(pluginIds(plugins)).containsExactly("child", "parent");
+			ClassLoader childLoader = findPlugin(plugins, "child").getClass().getClassLoader();
+			ClassLoader parentLoader = findPlugin(plugins, "parent").getClass().getClassLoader();
+			assertThat(childLoader.getParent()).isSameAs(parentLoader);
+		}
+	}
+
+	@Test
+	void installChildWithParentInClassPath() throws Exception {
+		Path parent = zip("parent.jar", pluginClass("parent"), services("parent"));
+		Path child = zip("child.jar", pluginClass("child", ".parentPlugin(\"parent\")"), services("child"), classPath("parent.jar"));
+		JadxPluginsTools tools = tools();
+		tools.install("file:" + parent);
+		tools.install("file:" + child);
+		assertThat(loadPlugins(tools)).containsExactly("child", "parent");
+	}
+
+	@Test
+	void loadOnlyOwnPluginClass() throws Exception {
+		Path other = zip("ext/other.jar", pluginClass("other"));
+		Path jar = zip("plugin.jar", pluginClass("good"), services("other", "good"), classPath(other.toUri().toString()));
+		JadxPluginsTools tools = tools();
+		tools.install("file:" + jar);
+		assertThat(loadPlugins(tools)).containsExactly("good");
+		assertThat(marker("other")).doesNotExist();
+	}
+
 	private void checkInstallRefused(Path file) throws Exception {
 		JadxPluginsTools tools = tools();
 		assertThatThrownBy(() -> tools.install("file:" + file))
@@ -96,8 +148,12 @@ class JadxPluginSourceTest {
 	}
 
 	private JadxPluginsTools tools() {
+		return tools("installed");
+	}
+
+	private JadxPluginsTools tools(String installedDir) {
 		return new JadxPluginsTools(tempDir.resolve("plugins.json"),
-				tempDir.resolve("installed"), tempDir.resolve("dropins"), Collections::emptyList);
+				tempDir.resolve(installedDir), tempDir.resolve("dropins"), Collections::emptyList);
 	}
 
 	private static List<String> loadPlugins(JadxPluginsTools tools) {
@@ -111,6 +167,13 @@ class JadxPluginSourceTest {
 				.map(p -> p.getPluginInfo().getPluginId())
 				.sorted()
 				.collect(Collectors.toList());
+	}
+
+	private static JadxPlugin findPlugin(List<JadxPlugin> plugins, String pluginId) {
+		return plugins.stream()
+				.filter(p -> pluginId.equals(p.getPluginInfo().getPluginId()))
+				.findFirst()
+				.orElseThrow();
 	}
 
 	/**
