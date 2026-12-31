@@ -141,6 +141,8 @@ public class RenameVisitor extends AbstractVisitor {
 		List<PackageNode> packages = new ArrayList<>(root.getPackages());
 		// check original packages first to keep their names
 		packages.sort(Comparator.comparing(pkg -> !isOriginalPackage(pkg)));
+		Map<String, String> allPaths = new HashMap<>();
+		packages.forEach(pkg -> addPackagePath(allPaths, pkg.getAliasPkgInfo().getFullName()));
 		for (PackageNode pkg : packages) {
 			PackageInfo aliasInfo = pkg.getAliasPkgInfo();
 			if (addPackagePath(pkgPaths, aliasInfo.getFullName())) {
@@ -154,7 +156,7 @@ public class RenameVisitor extends AbstractVisitor {
 			int index = 0;
 			do {
 				newPath = parentPrefix + String.format(Locale.ROOT, "p%03d%s", index++, name);
-			} while (!addPackagePath(pkgPaths, newPath));
+			} while (!addPackagePath(allPaths, newPath) || !addPackagePath(pkgPaths, newPath));
 			pkg.setFullAlias(newPath, true);
 		}
 	}
