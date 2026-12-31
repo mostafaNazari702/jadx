@@ -64,6 +64,10 @@ public class ApiScanNode extends JadxTreeNode {
 		return true;
 	}
 
+	String getHtml() {
+		return html;
+	}
+
 	private String buildHtml(ApiScanResult result, HiddenCode hiddenCode) {
 		StringEscapeUtils.Builder builder = StringEscapeUtils.builder(StringEscapeUtils.ESCAPE_HTML4);
 		builder.append("<html><body>");
