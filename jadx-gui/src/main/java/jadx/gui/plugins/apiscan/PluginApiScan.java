@@ -44,7 +44,6 @@ import jadx.core.dex.nodes.RootNode;
 import jadx.core.utils.files.FileUtils;
 import jadx.zip.IZipEntry;
 import jadx.zip.ZipContent;
-import jadx.zip.ZipReader;
 
 /**
  * Scan opened jadx plugin for dangerous API usage to help with plugin code review
@@ -58,7 +57,7 @@ public class PluginApiScan implements JadxPlugin {
 	private static final Pattern CURRENT_DIR = Pattern.compile("(?:[a-z]:)?[.\\\\]*");
 
 	private final List<String> entryClasses;
-	private final ZipReader zipReader;
+	private final JadxDecompiler decompiler;
 	private volatile @Nullable HiddenCode hiddenCode;
 	private @Nullable JadxGuiContextExt guiContextExt;
 	private volatile @Nullable ApiScanResult result;
@@ -68,7 +67,7 @@ public class PluginApiScan implements JadxPlugin {
 		if (entryClasses == null) {
 			return null;
 		}
-		PluginApiScan plugin = new PluginApiScan(entryClasses, decompiler.getZipReader());
+		PluginApiScan plugin = new PluginApiScan(entryClasses, decompiler);
 		decompiler.registerPlugin(plugin);
 		return plugin;
 	}
@@ -257,9 +256,9 @@ public class PluginApiScan implements JadxPlugin {
 		return new ArrayList<>(classes);
 	}
 
-	private PluginApiScan(List<String> entryClasses, ZipReader zipReader) {
+	private PluginApiScan(List<String> entryClasses, JadxDecompiler decompiler) {
 		this.entryClasses = entryClasses;
-		this.zipReader = zipReader;
+		this.decompiler = decompiler;
 	}
 
 	@Override
@@ -315,7 +314,7 @@ public class PluginApiScan implements JadxPlugin {
 
 		@Override
 		public void init(RootNode root) {
-			hiddenCode = HiddenClassSearch.search(root, zipReader, root.getArgs().getInputFiles().get(0));
+			hiddenCode = HiddenClassSearch.search(decompiler, root, root.getArgs().getInputFiles().get(0));
 			result = new ApiScanner(root, entryClasses).scan();
 			showResults();
 		}

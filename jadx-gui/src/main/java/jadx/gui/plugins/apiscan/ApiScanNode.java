@@ -19,6 +19,7 @@ import jadx.api.gui.plugins.JadxGuiContextExt;
 import jadx.core.dex.nodes.MethodNode;
 import jadx.core.utils.Utils;
 import jadx.gui.code.HtmlContentPanel;
+import jadx.gui.plugins.apiscan.HiddenCode.CheckStatus;
 import jadx.gui.tree.JadxTreeNode;
 import jadx.gui.utils.UiUtils;
 
@@ -70,10 +71,7 @@ public class ApiScanNode extends JadxTreeNode {
 		builder.append("Calls reachable from plugin entry classes are listed first,"
 				+ " but malicious code can be added into any class, so check other code too.<br>");
 		builder.append("This is a simple scan: it can miss calls hidden by reflection or obfuscation.</p>");
-		if (hiddenCode.getStatus() == HiddenCode.CheckStatus.DX_ENABLED) {
-			builder.append("<p><b>Check for code not shown in jadx is incomplete, because option "
-					+ "'Use dx/d8 to convert java bytecode' is enabled. Disable it in Preferences for a full check.</b></p>");
-		}
+		addCheckStatus(builder, hiddenCode.getStatus());
 		List<String> hiddenFiles = hiddenCode.getFiles();
 		if (!hiddenFiles.isEmpty()) {
 			builder.append("<p><b>Warning: some code of this plugin is not shown in jadx and not scanned (")
@@ -99,6 +97,22 @@ public class ApiScanNode extends JadxTreeNode {
 		}
 		builder.append("</body></html>");
 		return builder.toString();
+	}
+
+	private static void addCheckStatus(StringEscapeUtils.Builder builder, CheckStatus status) {
+		switch (status) {
+			case DX_ENABLED:
+				builder.append("<p><b>Check for code not shown in jadx is incomplete, because option "
+						+ "'Use dx/d8 to convert java bytecode' is enabled. Disable it in Preferences for a full check.</b></p>");
+				break;
+			case JAVA_INPUT_DISABLED:
+				builder.append("<p><b>Check for code not shown in jadx is incomplete, because plugin "
+						+ "'Java Input' is disabled. Enable it for a full check.</b></p>");
+				break;
+			case NOT_LOADED:
+				builder.append("<p><b>Java classes are not loaded, because plugin 'Java Input' is disabled.</b></p>");
+				break;
+		}
 	}
 
 	private void addSection(StringEscapeUtils.Builder builder, String title, List<ApiUsage> usages) {

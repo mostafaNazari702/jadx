@@ -9,7 +9,9 @@ public class HiddenCode {
 
 	public enum CheckStatus {
 		FULL,
-		DX_ENABLED
+		DX_ENABLED,
+		JAVA_INPUT_DISABLED,
+		NOT_LOADED
 	}
 
 	private final List<String> files;
