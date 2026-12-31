@@ -122,7 +122,7 @@ public class JadxExternalPluginsLoader implements JadxPluginLoader {
 							entry.path, entry.parentPluginId);
 				}
 			} else {
-				loadFromPathWithParent(map, entry.path, parentClsLoader, true);
+				loadOrSkipFromPath(map, entry.path, parentClsLoader, true);
 			}
 		}
 		return new ArrayList<>(map.values());
@@ -224,7 +224,7 @@ public class JadxExternalPluginsLoader implements JadxPluginLoader {
 
 	private void probeOrLoadFromPath(Map<String, JadxPlugin> map, Path pluginPath, List<PendingPluginEntry> pending) {
 		Map<String, JadxPlugin> probeMap = new HashMap<>();
-		URLClassLoader probeLoader = loadFromPathWithParent(probeMap, pluginPath, thisClassLoader(), false);
+		URLClassLoader probeLoader = loadOrSkipFromPath(probeMap, pluginPath, thisClassLoader(), false);
 		if (probeLoader == null) {
 			return;
 		}
@@ -256,7 +256,7 @@ public class JadxExternalPluginsLoader implements JadxPluginLoader {
 				PendingPluginEntry entry = it.next();
 				ClassLoader parentClsLoader = findParentClassLoader(entry.parentPluginId);
 				if (parentClsLoader != null) {
-					loadFromPathWithParent(map, entry.path, parentClsLoader, true);
+					loadOrSkipFromPath(map, entry.path, parentClsLoader, true);
 					it.remove();
 					progressed = true;
 				}
@@ -316,6 +316,23 @@ public class JadxExternalPluginsLoader implements JadxPluginLoader {
 		} catch (Exception e) {
 			LOG.debug("Failed to inspect plugin from: {}", pluginPath, e);
 			return true;
+		}
+	}
+
+	/**
+	 * Skip plugin with class from other file to not break loading of other plugins
+	 */
+	@Nullable
+	private URLClassLoader loadOrSkipFromPath(
+			Map<String, JadxPlugin> map,
+			Path pluginPath,
+			ClassLoader parentClassLoader,
+			boolean registerLoaded) {
+		try {
+			return loadFromPathWithParent(map, pluginPath, parentClassLoader, registerLoaded);
+		} catch (PluginSourceException e) {
+			LOG.error("Skip plugin: {}", e.getMessage());
+			return null;
 		}
 	}
 
