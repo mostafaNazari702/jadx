@@ -195,7 +195,7 @@ public class PackageHelper {
 			classes = new ArrayList<>(Utils.collectionMap(javaPkg.getClassesNoDup(), nodeCache::makeFrom));
 			classes.sort(CLASS_COMPARATOR);
 		}
-		return nodeCache.newJPackage(javaPkg, synthetic, pkgEnabled, classes);
+		return nodeCache.newJPackage(javaPkg, fullName, synthetic, pkgEnabled, classes);
 	}
 
 	private static boolean isPkgEnabled(String fullPkgName, List<String> excludedPackages) {
