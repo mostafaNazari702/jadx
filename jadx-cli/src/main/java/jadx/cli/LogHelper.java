@@ -75,6 +75,9 @@ public class LogHelper {
 
 		// show warnings and errors from input plugins
 		setLevelForPackage("jadx.plugins.input", Level.WARN);
+
+		// show skipped plugins
+		setLevelForPackage("jadx.plugins.tools", Level.ERROR);
 	}
 
 	private static void applyLogLevel(@NotNull LogLevelEnum logLevel) {
