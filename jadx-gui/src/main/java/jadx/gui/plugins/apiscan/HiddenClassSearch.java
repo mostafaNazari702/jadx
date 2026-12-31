@@ -11,7 +11,6 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
@@ -31,6 +30,7 @@ import jadx.core.dex.instructions.args.ArgType;
 import jadx.core.dex.nodes.ClassNode;
 import jadx.core.dex.nodes.RootNode;
 import jadx.core.utils.files.FileUtils;
+import jadx.gui.plugins.apiscan.HiddenCode.CheckStatus;
 import jadx.plugins.input.java.JavaClassReader;
 import jadx.plugins.input.java.data.JavaClassData;
 import jadx.zip.IZipEntry;
@@ -61,6 +61,7 @@ final class HiddenClassSearch {
 	private final RootNode root;
 	private final ZipReader zipReader;
 	private final Path tempDir;
+	private final CheckStatus status;
 
 	private final Set<String> hidden = new TreeSet<>();
 	/**
@@ -68,12 +69,12 @@ final class HiddenClassSearch {
 	 */
 	private @Nullable File singleJar;
 
-	static List<String> search(RootNode root, ZipReader zipReader, File pluginFile) {
+	static HiddenCode search(RootNode root, ZipReader zipReader, File pluginFile) {
 		try {
 			return new HiddenClassSearch(root, zipReader).process(pluginFile);
 		} catch (Exception e) {
 			LOG.error("Hidden classes search failed for file: {}", pluginFile, e);
-			return Collections.singletonList("Unknown, check failed: " + e.getMessage());
+			return new HiddenCode(Collections.singletonList("Unknown, check failed: " + e.getMessage()), CheckStatus.FULL);
 		}
 	}
 
@@ -81,19 +82,17 @@ final class HiddenClassSearch {
 		this.root = root;
 		this.zipReader = zipReader;
 		this.tempDir = Files.createDirectories(root.getArgs().getFilesGetter().getTempDir());
+		this.status = root.getArgs().isUseDxInput() ? CheckStatus.DX_ENABLED : CheckStatus.FULL;
 	}
 
-	private List<String> process(File pluginFile) throws IOException {
-		if (root.getArgs().isUseDxInput()) {
-			hidden.add("Check is incomplete: disable option 'Use dx/d8 to convert java bytecode' and reload");
-		}
+	private HiddenCode process(File pluginFile) throws IOException {
 		if (pluginFile.getName().toLowerCase(Locale.ROOT).endsWith(".zip")) {
 			checkZip(pluginFile);
 		} else {
 			singleJar = pluginFile;
 			checkJar(pluginFile, pluginFile.getName());
 		}
-		return new ArrayList<>(hidden);
+		return new HiddenCode(new ArrayList<>(hidden), status);
 	}
 
 	private void checkZip(File zipFile) throws IOException {
@@ -261,6 +260,6 @@ final class HiddenClassSearch {
 			return Arrays.equals(((JavaClassData) clsData).getClsReader().getData(), bytes);
 		}
 		// converted code is loaded from temp files, dex files from plugin have a relative path
-		return root.getArgs().isUseDxInput() && new File(clsData.getInputFileName()).isAbsolute();
+		return status == CheckStatus.DX_ENABLED && new File(clsData.getInputFileName()).isAbsolute();
 	}
 }

@@ -33,6 +33,7 @@ import jadx.api.JadxArgs;
 import jadx.api.JadxDecompiler;
 import jadx.api.JavaClass;
 import jadx.core.utils.ListUtils;
+import jadx.gui.plugins.apiscan.HiddenCode.CheckStatus;
 
 import static jadx.gui.plugins.apiscan.ApiCategory.EXIT;
 import static jadx.gui.plugins.apiscan.ApiCategory.FILES;
@@ -500,7 +501,9 @@ class PluginApiScanTest {
 					.filteredOn(result::isReachable)
 					.extracting(ApiUsage::getApi)
 					.contains("java.lang.Runtime.exec");
-			assertThat(apiScan.getHiddenClasses()).containsExactly(expectedHidden);
+			assertThat(apiScan.getHiddenCode()).isNotNull();
+			assertThat(apiScan.getHiddenCode().getFiles()).containsExactly(expectedHidden);
+			assertThat(apiScan.getHiddenCode().getStatus()).isEqualTo(CheckStatus.FULL);
 		}
 	}
 
@@ -661,18 +664,17 @@ class PluginApiScanTest {
 
 	@Test
 	void showIncompleteCheckForConvertedCode() throws Exception {
-		String warning = "Check is incomplete: disable option 'Use dx/d8 to convert java bytecode' and reload";
 		Path jar = buildJar(PLUGIN_SRC, true);
-		checkHiddenWithDx(jar, warning);
+		checkHiddenWithDx(jar);
 		// jars in zip are not converted and not shown
-		checkHiddenWithDx(buildZip("evil-plugin.jar", Files.readAllBytes(jar)), warning, "evil-plugin.jar: " + PLUGIN_CLASS_FILE);
+		checkHiddenWithDx(buildZip("evil-plugin.jar", Files.readAllBytes(jar)), "evil-plugin.jar: " + PLUGIN_CLASS_FILE);
 	}
 
 	private static void checkHiddenWithDx(Path file, String... expected) {
 		JadxArgs args = new JadxArgs();
 		args.setUseDxInput(true);
 		args.getPluginOptions().put("java-convert.mode", "D8"); // dx don't close input file
-		checkHidden(args, file, expected);
+		checkHidden(args, file, CheckStatus.DX_ENABLED, expected);
 	}
 
 	@Test
@@ -707,16 +709,18 @@ class PluginApiScanTest {
 	}
 
 	private static void checkHidden(Path file, String... expected) {
-		checkHidden(new JadxArgs(), file, expected);
+		checkHidden(new JadxArgs(), file, CheckStatus.FULL, expected);
 	}
 
-	private static void checkHidden(JadxArgs args, Path file, String... expected) {
+	private static void checkHidden(JadxArgs args, Path file, CheckStatus status, String... expected) {
 		args.setInputFile(file.toFile());
 		try (JadxDecompiler jadx = new JadxDecompiler(args)) {
 			PluginApiScan apiScan = PluginApiScan.register(jadx);
 			assertThat(apiScan).isNotNull();
 			jadx.load();
-			assertThat(apiScan.getHiddenClasses()).containsExactly(expected);
+			assertThat(apiScan.getHiddenCode()).isNotNull();
+			assertThat(apiScan.getHiddenCode().getFiles()).containsExactly(expected);
+			assertThat(apiScan.getHiddenCode().getStatus()).isEqualTo(status);
 		}
 	}
 

@@ -11,7 +11,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -60,7 +59,7 @@ public class PluginApiScan implements JadxPlugin {
 
 	private final List<String> entryClasses;
 	private final ZipReader zipReader;
-	private volatile List<String> hiddenClasses = Collections.emptyList();
+	private volatile @Nullable HiddenCode hiddenCode;
 	private @Nullable JadxGuiContextExt guiContextExt;
 	private volatile @Nullable ApiScanResult result;
 
@@ -290,19 +289,17 @@ public class PluginApiScan implements JadxPlugin {
 		return result;
 	}
 
-	/**
-	 * Code which java can load from this plugin, but it is not shown and not scanned
-	 */
-	public List<String> getHiddenClasses() {
-		return hiddenClasses;
+	public @Nullable HiddenCode getHiddenCode() {
+		return hiddenCode;
 	}
 
 	private void showResults() {
 		ApiScanResult scanResult = result;
-		if (scanResult == null || guiContextExt == null) {
+		HiddenCode hidden = hiddenCode;
+		if (scanResult == null || hidden == null || guiContextExt == null) {
 			return;
 		}
-		ApiScanNode scanResultsNode = new ApiScanNode(guiContextExt, scanResult, hiddenClasses);
+		ApiScanNode scanResultsNode = new ApiScanNode(guiContextExt, scanResult, hidden);
 		IJadxTree tree = guiContextExt.getMainWindow().getTree();
 		tree.addNode(BaseTreeNodeEnum.ROOT, scanResultsNode);
 		tree.openTreeNodeContent(scanResultsNode);
@@ -318,7 +315,7 @@ public class PluginApiScan implements JadxPlugin {
 
 		@Override
 		public void init(RootNode root) {
-			hiddenClasses = HiddenClassSearch.search(root, zipReader, root.getArgs().getInputFiles().get(0));
+			hiddenCode = HiddenClassSearch.search(root, zipReader, root.getArgs().getInputFiles().get(0));
 			result = new ApiScanner(root, entryClasses).scan();
 			showResults();
 		}
