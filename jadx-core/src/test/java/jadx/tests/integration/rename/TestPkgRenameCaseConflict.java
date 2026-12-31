@@ -75,6 +75,15 @@ public class TestPkgRenameCaseConflict extends SmaliTest {
 	}
 
 	@Test
+	public void testMoveClassToNewPkg() {
+		// new packages COM and COM.sub are sorted before the existing com
+		addClsRename("z.c.Third", "COM.sub.Third");
+		List<ClassNode> classes = load();
+		checkAfterReload(classes, "z.c.Third", "p000COM.sub");
+		checkAfterReload(classes, "com.Foo.First", "com.Foo");
+	}
+
+	@Test
 	public void testCaseSensitiveFS() {
 		addPkgRename("z.b", "com.foo");
 		args.setFsCaseSensitive(true);
