@@ -102,6 +102,15 @@ public class TestPkgRenameCaseConflict extends SmaliTest {
 	}
 
 	@Test
+	public void testThirdNameVariant() {
+		// x.Bar and x.bar are both original packages
+		addPkgRename("a.b", "x.BAR");
+		List<ClassNode> classes = load();
+		checkAfterReload(classes, "a.b.Fifth", "x.p001BAR");
+		checkAfterReload(classes, "x.bar.Seventh", "x.p000bar");
+	}
+
+	@Test
 	public void testLongName() {
 		args.setDeobfuscationMaxLength(10);
 		addPkgRename("com.bar", "veryLongName");
