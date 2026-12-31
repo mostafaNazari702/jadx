@@ -2,6 +2,7 @@ package jadx.core.dex.visitors.rename;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -29,6 +30,7 @@ import jadx.core.dex.nodes.MethodNode;
 import jadx.core.dex.nodes.PackageNode;
 import jadx.core.dex.nodes.RootNode;
 import jadx.core.dex.visitors.AbstractVisitor;
+import jadx.core.utils.ListUtils;
 import jadx.core.utils.StringUtils;
 
 public class RenameVisitor extends AbstractVisitor {
@@ -135,7 +137,10 @@ public class RenameVisitor extends AbstractVisitor {
 	// check for package directory conflicts on case insensitive filesystems
 	private static void checkPackagePaths(RootNode root) {
 		Map<String, String> pkgPaths = new HashMap<>();
-		for (PackageNode pkg : root.getPackages()) {
+		List<PackageNode> packages = new ArrayList<>(root.getPackages());
+		// check original packages first to keep their names
+		packages.sort(Comparator.comparing(pkg -> !isOriginalPackage(pkg)));
+		for (PackageNode pkg : packages) {
 			PackageInfo aliasInfo = pkg.getAliasPkgInfo();
 			if (addPackagePath(pkgPaths, aliasInfo.getFullName())) {
 				continue;
@@ -150,6 +155,16 @@ public class RenameVisitor extends AbstractVisitor {
 			} while (!addPackagePath(pkgPaths, newPath));
 			pkg.setFullAlias(newPath, true);
 		}
+	}
+
+	private static boolean isOriginalPackage(PackageNode pkg) {
+		return pkg.getAliasPkgInfo().equals(pkg.getPkgInfo()) && containsOriginalClass(pkg);
+	}
+
+	// packages created by moving a class don't have any
+	private static boolean containsOriginalClass(PackageNode pkg) {
+		return ListUtils.anyMatch(pkg.getClasses(), cls -> cls.getClassInfo().getPackage().equals(pkg.getFullName()))
+				|| ListUtils.anyMatch(pkg.getSubPackages(), RenameVisitor::containsOriginalClass);
 	}
 
 	// packages with exactly the same name are merged, so not a conflict
