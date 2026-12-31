@@ -22,6 +22,7 @@ import jadx.core.dex.attributes.nodes.MethodOverrideAttr;
 import jadx.core.dex.attributes.nodes.RenameReasonAttr;
 import jadx.core.dex.info.ClassInfo;
 import jadx.core.dex.info.FieldInfo;
+import jadx.core.dex.info.PackageInfo;
 import jadx.core.dex.nodes.ClassNode;
 import jadx.core.dex.nodes.FieldNode;
 import jadx.core.dex.nodes.MethodNode;
@@ -66,21 +67,7 @@ public class RenameVisitor extends AbstractVisitor {
 			checkPackage(args, aliasProvider, pkg);
 		}
 		if (!args.isFsCaseSensitive() && args.isRenameCaseSensitive()) {
-			// check for package directory conflicts on case insensitive filesystems
-			// packages with exactly the same name are merged, so not a conflict
-			Map<String, String> pkgPaths = new HashMap<>();
-			for (PackageNode pkg : root.getPackages()) {
-				String pkgPath = pkg.getAliasPkgInfo().getFullName();
-				String prevPath = pkgPaths.putIfAbsent(pkgPath.toLowerCase(Locale.ROOT), pkgPath);
-				if (prevPath != null && !prevPath.equals(pkgPath)) {
-					pkg.setLeafAlias(aliasProvider.forPackage(pkg), true);
-					// verify the new name also doesn't conflict
-					String newPath = pkg.getAliasPkgInfo().getFullName();
-					if (pkgPaths.putIfAbsent(newPath.toLowerCase(Locale.ROOT), newPath) != null) {
-						pkg.setLeafAlias(aliasProvider.forPackage(pkg), true);
-					}
-				}
-			}
+			checkPackagePaths(root);
 		}
 		if (!args.isFsCaseSensitive() && args.isRenameCaseSensitive()) {
 			// check for class file conflicts on case insensitive filesystems (run after package rename)
@@ -143,6 +130,32 @@ public class RenameVisitor extends AbstractVisitor {
 		if (notValid || notPrintable) {
 			pkg.setLeafAlias(aliasProvider.forPackage(pkg), true);
 		}
+	}
+
+	// check for package directory conflicts on case insensitive filesystems
+	private static void checkPackagePaths(RootNode root) {
+		Map<String, String> pkgPaths = new HashMap<>();
+		for (PackageNode pkg : root.getPackages()) {
+			PackageInfo aliasInfo = pkg.getAliasPkgInfo();
+			if (addPackagePath(pkgPaths, aliasInfo.getFullName())) {
+				continue;
+			}
+			PackageInfo parentInfo = aliasInfo.getParentPkg();
+			String parentPrefix = parentInfo == null ? "" : parentInfo.getFullName() + '.';
+			// don't use alias provider, its counter changes the name on every update
+			String newPath;
+			int index = 0;
+			do {
+				newPath = parentPrefix + String.format(Locale.ROOT, "p%03d%s", index++, aliasInfo.getName());
+			} while (!addPackagePath(pkgPaths, newPath));
+			pkg.setFullAlias(newPath, true);
+		}
+	}
+
+	// packages with exactly the same name are merged, so not a conflict
+	private static boolean addPackagePath(Map<String, String> pkgPaths, String pkgPath) {
+		String prevPath = pkgPaths.putIfAbsent(pkgPath.toLowerCase(Locale.ROOT), pkgPath);
+		return prevPath == null || prevPath.equals(pkgPath);
 	}
 
 	@Nullable
