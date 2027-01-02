@@ -617,14 +617,14 @@ public class SmaliDebugger {
 		try {
 			handShake(outputStream, inputStream);
 			outputStream.write(JDWP.Suspend.encode().setPacketID(1).getBytes()); // suspend all threads
-			Packet res = readPacket(inputStream);
+			Packet res = readReplyPacket(inputStream);
 			tryThrowError(res);
-			if (res.isReplyPacket() && res.getID() == 1) {
+			if (res.getID() == 1) {
 				// get id sizes for decoding & encoding of jdwp packets.
 				outputStream.write(JDWP.IDSizes.encode().setPacketID(1).getBytes());
-				res = readPacket(inputStream);
+				res = readReplyPacket(inputStream);
 				tryThrowError(res);
-				if (res.isReplyPacket() && res.getID() == 1) {
+				if (res.getID() == 1) {
 					JDWP.IDSizes.IDSizesReplyData sizes = JDWP.IDSizes.decode(res.getBuf(), JDWP.PACKET_HEADER_SIZE);
 					return new JDWP(sizes);
 				}
@@ -678,9 +678,11 @@ public class SmaliDebugger {
 						break;
 					}
 					suspendInfo.nextRound();
-					ICommandResult callback = callbackMap.remove(res.getID());
-					if (callback != null) {
-						if (callback != SKIP_RESULT) {
+					if (res.isReplyPacket()) {
+						ICommandResult callback = callbackMap.remove(res.getID());
+						if (callback == null) {
+							printUnexpectedID(res.getID());
+						} else if (callback != SKIP_RESULT) {
 							errFromCallback = true;
 							callback.onCommandReply(res);
 						}
@@ -690,7 +692,8 @@ public class SmaliDebugger {
 						errFromCallback = true;
 						decodeCompositeEvents(res);
 					} else {
-						printUnexpectedID(res.getID());
+						// Android also sends messages the debugger didn't ask for (DDM)
+						LOG.debug("Ignore unknown command, set: {}, id: {}", res.getCommandSetID() & 0xFF, res.getCommandID());
 					}
 				} catch (SmaliDebuggerException e) {
 					LOG.error("Error in debugger decoding loop", e);
@@ -1155,6 +1158,19 @@ public class SmaliDebugger {
 		System.arraycopy(buf1, 0, tempBuf, 0, buf1.length);
 		System.arraycopy(buf2, 0, tempBuf, buf1.length, buf2.length);
 		return tempBuf;
+	}
+
+	/**
+	 * Skip other messages, the app can send them at any time
+	 */
+	@Nullable
+	private static Packet readReplyPacket(InputStream inputStream) throws SmaliDebuggerException {
+		while (true) {
+			Packet res = readPacket(inputStream);
+			if (res == null || res.isReplyPacket()) {
+				return res;
+			}
+		}
 	}
 
 	private static void tryThrowError(@Nullable Packet res) throws SmaliDebuggerException {
