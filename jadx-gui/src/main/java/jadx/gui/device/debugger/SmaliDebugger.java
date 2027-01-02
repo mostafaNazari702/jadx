@@ -692,7 +692,8 @@ public class SmaliDebugger {
 						errFromCallback = true;
 						decodeCompositeEvents(res);
 					} else {
-						printUnexpectedID(res.getID());
+						// Android also sends messages the debugger didn't ask for (DDM)
+						LOG.debug("Ignore unknown command, set: {}, id: {}", res.getCommandSetID() & 0xFF, res.getCommandID());
 					}
 				} catch (SmaliDebuggerException e) {
 					LOG.error("Error in debugger decoding loop", e);
