@@ -21,6 +21,7 @@ import org.slf4j.LoggerFactory;
 
 import static java.nio.charset.StandardCharsets.US_ASCII;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @Timeout(30)
 class SmaliDebuggerTest {
@@ -45,6 +46,15 @@ class SmaliDebuggerTest {
 		app.sendAfterHandshake = ddmMessage(0x80000001, "STAG");
 		SmaliDebugger debugger = app.attach();
 		assertThat(debugger.getAllThreadsSync()).containsExactly(THREAD_ID);
+	}
+
+	@Test
+	void testCloseConnectionOnFailedAttach() throws Exception {
+		app.sendAfterHandshake = packet(1, 0x80, 0, 13, body -> { // error reply
+		});
+		assertThatThrownBy(app::attach).isInstanceOf(SmaliDebuggerException.class);
+		app.thread.join(5000);
+		assertThat(app.thread.isAlive()).isFalse();
 	}
 
 	@Test
@@ -130,12 +140,12 @@ class SmaliDebuggerTest {
 
 		private final ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress());
 		private final Map<Integer, Integer> eventRequests = new ConcurrentHashMap<>();
+		private final Thread thread = new Thread(this::run, "fake-app");
 		private volatile Socket socket;
 		private volatile byte[] sendAfterHandshake = new byte[0];
 		private volatile MessageBuilder sendBeforeThreads = id -> new byte[0];
 
 		private FakeApp() throws IOException {
-			Thread thread = new Thread(this::run, "fake-app");
 			thread.setDaemon(true);
 			thread.start();
 		}
