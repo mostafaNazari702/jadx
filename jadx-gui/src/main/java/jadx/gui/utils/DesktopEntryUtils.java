@@ -3,6 +3,7 @@ package jadx.gui.utils;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Map;
@@ -35,28 +36,29 @@ public class DesktopEntryUtils {
 			LOG.error("xdg-icon-resource was not found in $PATH");
 			return false;
 		}
-		Path desktopTempFile = FileUtils.createTempFileNonPrefixed("jadx-gui.desktop");
-		Path iconTempFolder = FileUtils.createTempDir("logos");
-		LOG.debug("Creating desktop with temp files: {}, {}", desktopTempFile, iconTempFolder);
+		Path tempDir;
 		try {
-			return createDesktopEntry(desktopTempFile, iconTempFolder);
+			// shared jadx temp dir is removed on project close
+			tempDir = Files.createTempDirectory("jadx-desktop-entry-");
+		} catch (IOException e) {
+			LOG.error("Failed to create temp directory for desktop entry", e);
+			return false;
+		}
+		LOG.debug("Creating desktop entry with temp directory: {}", tempDir);
+		try {
+			return createDesktopEntry(tempDir);
 		} finally {
-			try {
-				FileUtils.deleteFileIfExists(desktopTempFile);
-				FileUtils.deleteDirIfExists(iconTempFolder);
-			} catch (IOException e) {
-				LOG.error("Failed to clean up temp files", e);
-			}
+			FileUtils.deleteDirIfExists(tempDir);
 		}
 	}
 
-	private static boolean createDesktopEntry(Path desktopTempFile, Path iconTempFolder) {
+	private static boolean createDesktopEntry(Path tempDir) {
 		String launchScriptPath = getLaunchScriptPath();
 		if (launchScriptPath == null) {
 			return false;
 		}
 		for (Map.Entry<Integer, String> entry : SIZE_TO_LOGO_MAP.entrySet()) {
-			Path path = iconTempFolder.resolve(entry.getKey() + ".png");
+			Path path = tempDir.resolve(entry.getKey() + ".png");
 			if (!writeLogoFile(entry.getValue(), path)) {
 				return false;
 			}
@@ -64,16 +66,17 @@ public class DesktopEntryUtils {
 				return false;
 			}
 		}
-		if (!writeDesktopFile(launchScriptPath, desktopTempFile)) {
+		Path desktopFile = tempDir.resolve("jadx-gui.desktop");
+		if (!writeDesktopFile(launchScriptPath, desktopFile)) {
 			return false;
 		}
-		return installDesktopEntry(desktopTempFile);
+		return installDesktopEntry(desktopFile);
 	}
 
-	private static boolean installDesktopEntry(Path desktopTempFile) {
+	private static boolean installDesktopEntry(Path desktopFile) {
 		try {
 			ProcessBuilder desktopFileInstallCommand = new ProcessBuilder(Objects.requireNonNull(XDG_DESKTOP_MENU_COMMAND_PATH).toString(),
-					"install", desktopTempFile.toString());
+					"install", desktopFile.toString());
 			Process process = desktopFileInstallCommand.start();
 			int statusCode = process.waitFor();
 			if (statusCode != 0) {
