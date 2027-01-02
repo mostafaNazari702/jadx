@@ -1,5 +1,51 @@
 # Changelog
 
+## [2.1.0](https://github.com/mostafaNazari702/jadx/compare/fork-v2.0.0...fork-v2.1.0) (2027-01-02)
+
+
+### 🌟 Features
+
+* **gui:** remove plugins without reloading the project ([#40](https://github.com/mostafaNazari702/jadx/issues/40)) ([ba46cec](https://github.com/mostafaNazari702/jadx/commit/ba46cec2107c548b479bb4c60ddf96917481c134))
+* **gui:** warn about plugin code not shown in jadx ([#24](https://github.com/mostafaNazari702/jadx/issues/24)) ([477f0df](https://github.com/mostafaNazari702/jadx/commit/477f0df250b4a79e6b057bee4b2efac27cd91cc3))
+* refuse plugins whose plugin class is in another file ([#57](https://github.com/mostafaNazari702/jadx/issues/57)) ([67aa0f3](https://github.com/mostafaNazari702/jadx/commit/67aa0f360310921de4cd10acff9c7f7150d830a4))
+
+
+### 🩹 Fixes
+
+* **deps:** update guava to fix security alerts ([#65](https://github.com/mostafaNazari702/jadx/issues/65)) ([4a8fc8f](https://github.com/mostafaNazari702/jadx/commit/4a8fc8fa75b4338a559f93fcd648a4117bb88860))
+* **deps:** update rsyntaxtextarea to fix editor errors on Windows ([#14](https://github.com/mostafaNazari702/jadx/issues/14)) ([3c666e6](https://github.com/mostafaNazari702/jadx/commit/3c666e66331b6c9b2ab1ef5376292316fa1b4adb))
+* find class literal usages in java class files ([#11](https://github.com/mostafaNazari702/jadx/issues/11)) ([4ce9cad](https://github.com/mostafaNazari702/jadx/commit/4ce9cad7bfde47e13e54bbb6d89d15a097d76410))
+* **gui:** create desktop entry after a project was closed ([#61](https://github.com/mostafaNazari702/jadx/issues/61)) ([9096d24](https://github.com/mostafaNazari702/jadx/commit/9096d24bdcd1dc48a814772116c4ee4450a63118))
+* **gui:** keep debugger connected on Android 14 and newer ([#62](https://github.com/mostafaNazari702/jadx/issues/62)) ([3efb4cb](https://github.com/mostafaNazari702/jadx/commit/3efb4cb5dcaf30a71a86183c66faeefcb3a58803))
+* **gui:** let debugger attach again after a failed attempt ([#64](https://github.com/mostafaNazari702/jadx/issues/64)) ([48796ea](https://github.com/mostafaNazari702/jadx/commit/48796ea392970a0293913c92e35eb46e927589ab))
+* **gui:** load code again after a cancelled load ([#59](https://github.com/mostafaNazari702/jadx/issues/59)) ([9a0807d](https://github.com/mostafaNazari702/jadx/commit/9a0807d77639fb4017d39c199bde8183b20ff937))
+* **gui:** move caret to selection edge on left/right arrow keys ([#15](https://github.com/mostafaNazari702/jadx/issues/15)) ([218e2da](https://github.com/mostafaNazari702/jadx/commit/218e2da779217ad1703febfb0832e2f9f8dde64e))
+* **gui:** open plugin zip files after another project ([#19](https://github.com/mostafaNazari702/jadx/issues/19)) ([d5507ad](https://github.com/mostafaNazari702/jadx/commit/d5507add7a9a0762d80a0ddabd87ee77bcbda250))
+* **gui:** rebuild saved usage data after jadx update ([#12](https://github.com/mostafaNazari702/jadx/issues/12)) ([ba32dcd](https://github.com/mostafaNazari702/jadx/commit/ba32dcd8b377a657619bc576cca1fe6fcec61185))
+* **gui:** rebuild saved usage data on option changes ([#13](https://github.com/mostafaNazari702/jadx/issues/13)) ([a5f76f6](https://github.com/mostafaNazari702/jadx/commit/a5f76f6e05f1088511201b47e717bfc7ef55ddb0))
+* **gui:** scan all installable plugins for dangerous API calls ([#22](https://github.com/mostafaNazari702/jadx/issues/22)) ([cbc634f](https://github.com/mostafaNazari702/jadx/commit/cbc634f9579b1b83cdad78f29be1bc198db60046))
+* **gui:** show all classes of renamed packages in package tree ([#44](https://github.com/mostafaNazari702/jadx/issues/44)) ([fae317b](https://github.com/mostafaNazari702/jadx/commit/fae317b9404c0f70b73ae4f7f60c0e1e6568c73b))
+* **gui:** show debugger position in the bytecode tab ([#16](https://github.com/mostafaNazari702/jadx/issues/16)) ([1e55290](https://github.com/mostafaNazari702/jadx/commit/1e55290f2f2e07a21914b106adda404e138579a3))
+* **gui:** show incomplete plugin check apart from hidden code ([#58](https://github.com/mostafaNazari702/jadx/issues/58)) ([78b337e](https://github.com/mostafaNazari702/jadx/commit/78b337e473de1bddfbf96a6baaa1e45f37cd3097))
+* keep moved packages in place if only the case differs ([#51](https://github.com/mostafaNazari702/jadx/issues/51)) ([40705cb](https://github.com/mostafaNazari702/jadx/commit/40705cbfdbdd91d554fed7205b8eedf42b196d90))
+* keep moved packages on load, stop splitting same-name ones ([#45](https://github.com/mostafaNazari702/jadx/issues/45)) ([fa2225d](https://github.com/mostafaNazari702/jadx/commit/fa2225d7798b3d646574ed5c21bfea08acfcd6cc))
+
+
+### 📚 Documentation
+
+* rewrite readme to describe the fork and its releases ([#32](https://github.com/mostafaNazari702/jadx/issues/32)) ([25ea9d9](https://github.com/mostafaNazari702/jadx/commit/25ea9d90ac7b955f500dc1fe1c9c1d1c6abdc305))
+
+
+### 🧹 Chores
+
+* **deps:** bump the minor-and-patch group with 2 updates ([#9](https://github.com/mostafaNazari702/jadx/issues/9)) ([70dbb81](https://github.com/mostafaNazari702/jadx/commit/70dbb81b0ee3ce13b4c245c62a4caa5adf47d760))
+* rework issue forms for this fork ([#33](https://github.com/mostafaNazari702/jadx/issues/33)) ([198c903](https://github.com/mostafaNazari702/jadx/commit/198c9039dfc097e5a9d67c13bd7a8fa0824647d3))
+
+
+### 🤖 Automation
+
+* leave unused libraries out of releases ([#67](https://github.com/mostafaNazari702/jadx/issues/67)) ([f26fa92](https://github.com/mostafaNazari702/jadx/commit/f26fa92e98315807cc8debbc2101ac5947b9df49))
+
 ## [2.0.0](https://github.com/mostafaNazari702/jadx/compare/fork-v1.5.7...fork-v2.0.0) (2026-12-28)
 
 
