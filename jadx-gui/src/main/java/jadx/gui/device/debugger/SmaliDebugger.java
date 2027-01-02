@@ -74,6 +74,7 @@ import io.github.skylot.jdwp.JDWP.VirtualMachine.AllThreads.AllThreadsReplyDataT
 import io.github.skylot.jdwp.JDWP.VirtualMachine.CreateString.CreateStringReplyData;
 
 import jadx.api.plugins.input.data.AccessFlags;
+import jadx.core.utils.files.FileUtils;
 import jadx.gui.device.debugger.smali.RegisterInfo;
 import jadx.gui.utils.IOUtils;
 import jadx.gui.utils.ObjectPool;
@@ -141,22 +142,33 @@ public class SmaliDebugger {
 			JDWP.setPacketID(bytes, 1);
 			LOG.debug("Connecting to ADB {}:{}", host, port);
 			Socket socket = new Socket(host, port);
-			InputStream inputStream = socket.getInputStream();
-			OutputStream outputStream = socket.getOutputStream();
-
-			socket.setSoTimeout(5000);
-			JDWP jdwp = initJDWP(outputStream, inputStream);
-			socket.setSoTimeout(0); // set back to 0 so the decodingLoop won't break for timeout.
-
-			SmaliDebugger debugger = new SmaliDebugger(suspendListener, port, jdwp, inputStream, outputStream);
-
-			debugger.decodingLoop();
-			debugger.listenClassUnloadEvent();
-			debugger.initPools();
-			return debugger;
+			try {
+				return attach(socket, port, suspendListener);
+			} catch (Exception e) {
+				// the app accepts only one debugger, an open connection would block the next attach
+				FileUtils.close(socket);
+				throw e;
+			}
 		} catch (IOException e) {
 			throw new SmaliDebuggerException("Attach failed", e);
 		}
+	}
+
+	private static SmaliDebugger attach(Socket socket, int port, SuspendListener suspendListener)
+			throws IOException, SmaliDebuggerException {
+		InputStream inputStream = socket.getInputStream();
+		OutputStream outputStream = socket.getOutputStream();
+
+		socket.setSoTimeout(5000);
+		JDWP jdwp = initJDWP(outputStream, inputStream);
+		socket.setSoTimeout(0); // set back to 0 so the decodingLoop won't break for timeout.
+
+		SmaliDebugger debugger = new SmaliDebugger(suspendListener, port, jdwp, inputStream, outputStream);
+
+		debugger.decodingLoop();
+		debugger.listenClassUnloadEvent();
+		debugger.initPools();
+		return debugger;
 	}
 
 	private void onSuspended(long thread, long clazz, long mth, long offset) {
