@@ -50,8 +50,7 @@ dependencies {
 
 	// Library for rendering GraphViz DOT files
 	implementation(libs.bundles.graphviz) {
-		// not used with j2v8
-		exclude(group = "net.arnx", module = "nashorn-promise")
+		// unused logging bridges
 		exclude(group = "org.slf4j", module = "jcl-over-slf4j")
 		exclude(group = "org.slf4j", module = "jul-to-slf4j")
 	}
