@@ -53,7 +53,7 @@ jobs:
       - name: Build
         run: ./gradlew dist -PjadxBundleType=app
         env:
-          JADX_BUILD_JAVA_VERSION: 11
+          JADX_BUILD_JAVA_VERSION: 21
 
       - name: Upload to release
         run: gh release upload "$TAG" "build/jadx-$JADX_VERSION.zip" --clobber

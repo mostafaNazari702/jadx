@@ -22,8 +22,8 @@ extra.set("jadxBuildJavaVersion", jadxBuildJavaVersion)
 fun getBuildJavaVersion(): Int? {
 	val envVarName = "JADX_BUILD_JAVA_VERSION"
 	val buildJavaVer = jadxEnv[envVarName]?.toInt() ?: return null
-	if (buildJavaVer < 11) {
-		throw GradleException("'$envVarName' can't be set to lower than 11")
+	if (buildJavaVer < 21) {
+		throw GradleException("'$envVarName' can't be set to lower than 21")
 	}
 	println("Set Java toolchain for jadx build to version '$buildJavaVer'")
 	return buildJavaVer

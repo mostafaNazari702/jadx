@@ -19,8 +19,8 @@ plugins {
 	id("org.gradle.toolchains.foojay-resolver-convention") version ("1.0.0")
 }
 
-if (!JavaVersion.current().isJava11Compatible) {
-	throw GradleException("Jadx requires at least Java 11 for build (current version is '${JavaVersion.current()}')")
+if (!JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_21)) {
+	throw GradleException("Jadx requires at least Java 21 for build (current version is '${JavaVersion.current()}')")
 }
 
 rootProject.name = "jadx"

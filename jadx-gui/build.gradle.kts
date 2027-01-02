@@ -165,7 +165,7 @@ launch4j {
 	copyright.set("Skylot")
 	windowTitle.set("jadx")
 	companyName.set("jadx")
-	jreMinVersion.set("11")
+	jreMinVersion.set("21")
 	jvmOptions.set(escapeJVMOptions())
 	requires64Bit.set(true)
 	downloadUrl.set("https://www.oracle.com/java/technologies/downloads/#jdk21-windows")
