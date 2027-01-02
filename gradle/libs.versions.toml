@@ -39,8 +39,7 @@ commons-lang3 = "org.apache.commons:commons-lang3:3.22.0"
 commons-text = "org.apache.commons:commons-text:1.15.0"
 directories-jni = "io.get-coursier.util:directories-jni:0.2.0"
 dx = "com.jakewharton.android.repackaged:dalvik-dx:16.0.1"
-# @pin from 3.34 compiled with Java 17
-eclipse-jdt-ecj = "org.eclipse.jdt:ecj:3.33.0"
+eclipse-jdt-ecj = "org.eclipse.jdt:ecj:3.47.0"
 flatlaf = { module = "com.formdev:flatlaf", version.ref = "flatlaf" }
 flatlaf-extras = { module = "com.formdev:flatlaf-extras", version.ref = "flatlaf" }
 flatlaf-fonts-inter = "com.formdev:flatlaf-fonts-inter:4.1"
