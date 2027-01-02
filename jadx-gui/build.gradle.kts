@@ -49,7 +49,11 @@ dependencies {
 	implementation(libs.bundles.bined)
 
 	// Library for rendering GraphViz DOT files
-	implementation(libs.bundles.graphviz)
+	implementation(libs.bundles.graphviz) {
+		// unused logging bridges
+		exclude(group = "org.slf4j", module = "jcl-over-slf4j")
+		exclude(group = "org.slf4j", module = "jul-to-slf4j")
+	}
 
 	testImplementation(project(":jadx-test-infrastructure"))
 }
