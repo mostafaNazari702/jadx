@@ -20,7 +20,7 @@ Please note, we have [code of conduct](CODE_OF_CONDUCT.md), please follow it in 
 
 1. Please don't submit any code style fixes or dependencies updates changes.
 
-1. Use only features and API from Java 11 or below.
+1. Use only features and API from Java 21 or below.
 
 1. Make sure your code is correctly formatted, see description here: [Code Formatting](https://github.com/skylot/jadx/wiki/Code-Formatting).
 
