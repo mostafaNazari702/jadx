@@ -678,9 +678,11 @@ public class SmaliDebugger {
 						break;
 					}
 					suspendInfo.nextRound();
-					ICommandResult callback = callbackMap.remove(res.getID());
-					if (callback != null) {
-						if (callback != SKIP_RESULT) {
+					if (res.isReplyPacket()) {
+						ICommandResult callback = callbackMap.remove(res.getID());
+						if (callback == null) {
+							printUnexpectedID(res.getID());
+						} else if (callback != SKIP_RESULT) {
 							errFromCallback = true;
 							callback.onCommandReply(res);
 						}
