@@ -4,7 +4,7 @@
 
 [![Build status](https://img.shields.io/github/actions/workflow/status/mostafaNazari702/jadx/build-test.yml?branch=master)](https://github.com/mostafaNazari702/jadx/actions/workflows/build-test.yml?query=branch%3Amaster)
 [![Latest release](https://img.shields.io/github/v/release/mostafaNazari702/jadx?display_name=release)](https://github.com/mostafaNazari702/jadx/releases/latest)
-![Java 11+](https://img.shields.io/badge/Java-11%2B-blue)
+![Java 21+](https://img.shields.io/badge/Java-21%2B-blue)
 [![License](https://img.shields.io/github/license/mostafaNazari702/jadx)](LICENSE)
 
 **JADX** is a Dex to Java decompiler. Its command-line and GUI tools produce Java source code from Android Dex and APK files.
@@ -55,7 +55,7 @@ Get the files from the [latest release](https://github.com/mostafaNazari702/jadx
 | `jadx-gui-<version>-mac-aarch64.dmg` | macOS (Apple silicon) | GUI | Included |
 | `jadx-gui-<version>-mac-x86_64.dmg` | macOS (Intel) | GUI | Included |
 
-Where Java isn't included, install a 64-bit Java 11 or later, for example from [Adoptium](https://adoptium.net/temurin/releases/).
+Where Java isn't included, install a 64-bit Java 21 or later, for example from [Adoptium](https://adoptium.net/temurin/releases/).
 
 - **`jadx-<version>.zip`**: unpack it and run `jadx` or `jadx-gui` from the `bin` directory. On Windows, use the `.bat` files.
 - **Windows ZIP files**: unpack and run `jadx-gui-<version>.exe`.
@@ -271,7 +271,7 @@ options:
 
 ## Build from source
 
-You need JDK 17 or later:
+You need JDK 21 or later:
 
 ```bash
 git clone https://github.com/mostafaNazari702/jadx.git
