@@ -7,7 +7,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Map;
-import java.util.Objects;
 
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -36,6 +35,10 @@ public class DesktopEntryUtils {
 			LOG.error("xdg-icon-resource was not found in $PATH");
 			return false;
 		}
+		return createDesktopEntry(XDG_DESKTOP_MENU_COMMAND_PATH, XDG_ICON_RESOURCE_COMMAND_PATH);
+	}
+
+	static boolean createDesktopEntry(Path desktopMenuCommand, Path iconResourceCommand) {
 		Path tempDir;
 		try {
 			// shared jadx temp dir is removed on project close
@@ -46,13 +49,13 @@ public class DesktopEntryUtils {
 		}
 		LOG.debug("Creating desktop entry with temp directory: {}", tempDir);
 		try {
-			return createDesktopEntry(tempDir);
+			return createDesktopEntry(desktopMenuCommand, iconResourceCommand, tempDir);
 		} finally {
 			FileUtils.deleteDirIfExists(tempDir);
 		}
 	}
 
-	private static boolean createDesktopEntry(Path tempDir) {
+	private static boolean createDesktopEntry(Path desktopMenuCommand, Path iconResourceCommand, Path tempDir) {
 		String launchScriptPath = getLaunchScriptPath();
 		if (launchScriptPath == null) {
 			return false;
@@ -62,7 +65,7 @@ public class DesktopEntryUtils {
 			if (!writeLogoFile(entry.getValue(), path)) {
 				return false;
 			}
-			if (!installIcon(entry.getKey(), path)) {
+			if (!installIcon(iconResourceCommand, entry.getKey(), path)) {
 				return false;
 			}
 		}
@@ -70,12 +73,12 @@ public class DesktopEntryUtils {
 		if (!writeDesktopFile(launchScriptPath, desktopFile)) {
 			return false;
 		}
-		return installDesktopEntry(desktopFile);
+		return installDesktopEntry(desktopMenuCommand, desktopFile);
 	}
 
-	private static boolean installDesktopEntry(Path desktopFile) {
+	private static boolean installDesktopEntry(Path desktopMenuCommand, Path desktopFile) {
 		try {
-			ProcessBuilder desktopFileInstallCommand = new ProcessBuilder(Objects.requireNonNull(XDG_DESKTOP_MENU_COMMAND_PATH).toString(),
+			ProcessBuilder desktopFileInstallCommand = new ProcessBuilder(desktopMenuCommand.toString(),
 					"install", desktopFile.toString());
 			Process process = desktopFileInstallCommand.start();
 			int statusCode = process.waitFor();
@@ -91,10 +94,10 @@ public class DesktopEntryUtils {
 		return true;
 	}
 
-	private static boolean installIcon(int size, Path iconPath) {
+	private static boolean installIcon(Path iconResourceCommand, int size, Path iconPath) {
 		try {
 			ProcessBuilder iconInstallCommand =
-					new ProcessBuilder(Objects.requireNonNull(XDG_ICON_RESOURCE_COMMAND_PATH).toString(), "install", "--novendor", "--size",
+					new ProcessBuilder(iconResourceCommand.toString(), "install", "--novendor", "--size",
 							String.valueOf(size), iconPath.toString(),
 							"jadx");
 			Process process = iconInstallCommand.start();
