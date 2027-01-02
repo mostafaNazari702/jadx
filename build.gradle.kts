@@ -66,7 +66,7 @@ fun FormatExtension.commonFormatOptions() {
 
 versionCatalogUpdate {
 	sortByKey = true
-	versionSelector(VersionSelectors.STABLE)
+	versionSelector(VersionSelectors.PREFER_STABLE)
 	keep {
 		keepUnusedVersions = true
 	}
